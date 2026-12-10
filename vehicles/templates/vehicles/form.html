@@ -1,0 +1,11 @@
+{% extends "accounts/base.html" %}
+{% block title %}{% if vehicle.pk %}Edit vehicle{% else %}Add vehicle{% endif %}{% endblock %}
+{% block content %}
+    <a href="{% url 'vehicles:list' %}{% if vehicle.is_archived %}?status=archived{% endif %}">Back to vehicle register</a>
+    <h1>{% if vehicle.pk %}Edit {{ vehicle.vehicle_code }}{% else %}Add vehicle{% endif %}</h1>
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">Save vehicle</button>
+    </form>
+{% endblock %}

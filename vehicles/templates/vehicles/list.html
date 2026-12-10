@@ -1,0 +1,29 @@
+{% extends "accounts/base.html" %}
+{% block title %}Vehicle register{% endblock %}
+{% block content %}
+    <a href="{% url 'staff_home' %}">Back to workspace</a>
+    <h1>Vehicle register</h1>
+    <nav aria-label="Vehicle status">
+        <a href="{% url 'vehicles:list' %}" {% if not archived %}aria-current="page"{% endif %}>Active</a> ·
+        <a href="?status=archived" {% if archived %}aria-current="page"{% endif %}>Archived</a>
+    </nav>
+    <p><a href="{% url 'vehicles:add' %}">Add vehicle</a></p>
+    <h2>{% if archived %}Archived{% else %}Active{% endif %} vehicles</h2>
+    {% for vehicle in vehicles %}
+        <article>
+            <h3><a href="{% url 'vehicles:edit' vehicle.pk %}">{{ vehicle.vehicle_code }}</a></h3>
+            <p>{{ vehicle.registration_number }} · {{ vehicle.vehicle_type }}</p>
+            {% if archived %}
+                <form method="post" action="{% url 'vehicles:restore' vehicle.pk %}">
+                    {% csrf_token %}<button type="submit">Restore {{ vehicle.vehicle_code }}</button>
+                </form>
+            {% else %}
+                <form method="post" action="{% url 'vehicles:archive' vehicle.pk %}">
+                    {% csrf_token %}<button type="submit">Archive {{ vehicle.vehicle_code }}</button>
+                </form>
+            {% endif %}
+        </article>
+    {% empty %}
+        <p>No {% if archived %}archived{% else %}active{% endif %} vehicles.</p>
+    {% endfor %}
+{% endblock %}

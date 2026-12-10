@@ -1,0 +1,7 @@
+{% extends "accounts/base.html" %}
+{% block title %}Sign-in paused{% endblock %}
+{% block content %}
+    <h1>Sign-in paused</h1>
+    <p>Too many failed attempts. Please try again in 15 minutes.</p>
+    <a href="{% url 'staff_login' %}">Return to sign-in</a>
+{% endblock %}
