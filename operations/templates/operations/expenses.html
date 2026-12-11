@@ -1,0 +1,47 @@
+{% extends "accounts/base.html" %}
+{% load tz %}
+{% block title %}Vehicle expenses{% endblock %}
+{% block content %}
+    <a href="{% url 'staff_home' %}">Back to workspace</a>
+    <h1>Vehicle expenses</h1>
+    <form method="get">{{ date_form.as_p }}<button>View day</button></form>
+    {% if day %}
+        <h2>{{ day }}</h2>
+        {% if closed %}<p>This month is finalized.</p>{% endif %}
+        {% for vehicle in vehicles %}
+            <section>
+                <h3>{{ vehicle.vehicle_code }}</h3>
+                <ul>
+                {% for expense in vehicle.day_expenses %}
+                    <li>
+                        {{ expense.get_kind_display }}{% if expense.category %} · {{ expense.category }}{% endif %}
+                        · {{ expense.amount }} {{ expense.currency }} · {{ expense.created_by.username }}
+                        {% if expense.details %}<p>{{ expense.details }}</p>{% endif %}
+                        {% if not closed and user.role == "company_admin" %}
+                            <a href="{% url 'expenses:edit' vehicle.pk day|date:'Y-m-d' expense.pk %}">Edit expense</a>
+                        {% endif %}
+                    </li>
+                {% empty %}<li>No expenses recorded.</li>{% endfor %}
+                </ul>
+                {% for currency, amount in vehicle.totals.items %}<p>Total: {{ amount }} {{ currency }}</p>{% endfor %}
+                {% if not closed and not vehicle.is_archived %}
+                    <a href="{% url 'expenses:add' vehicle.pk day|date:'Y-m-d' %}">Add expense</a>
+                {% endif %}
+            </section>
+        {% empty %}<p>No eligible vehicles for this date.</p>{% endfor %}
+        {% if changes %}
+            <h2>Change history</h2>
+            {% timezone user.company.time_zone %}
+            {% for change in changes %}
+                <article>
+                    <h3>{{ change.expense.vehicle.vehicle_code }} · Expense #{{ change.expense_id }}</h3>
+                    <p>{{ change.action|capfirst }} · {{ change.actor.username }} · {{ change.recorded_at|date:"Y-m-d H:i:s T" }}</p>
+                    {% if change.before %}<p>Before: {{ change.before.kind }} {{ change.before.category }} · {{ change.before.amount }} {{ change.before.currency }} {{ change.before.details }}</p>{% endif %}
+                    {% if change.after %}<p>After: {{ change.after.kind }} {{ change.after.category }} · {{ change.after.amount }} {{ change.after.currency }} {{ change.after.details }}</p>{% endif %}
+                    {% if change.reason %}<p>{{ change.reason }}</p>{% endif %}
+                </article>
+            {% endfor %}
+            {% endtimezone %}
+        {% endif %}
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "accounts/base.html" %}
+{% load tz %}
+{% block title %}Employee compensation{% endblock %}
+{% block content %}
+    <a href="{% url 'employees:edit' employee.pk %}">Back to employee profile</a>
+    <h1>Compensation for {{ employee.name }}</h1>
+    <h2>{% if employee.deactivation_date %}Terms at deactivation{% else %}Current terms{% endif %}</h2>
+    {% if current %}
+        <p>{{ current.get_pay_type_display }} from {{ current.effective_from }}</p>
+        {% if current.monthly_salary %}<p>Monthly salary {{ current.monthly_salary }} {{ current.currency }}</p>{% endif %}
+        {% if current.commission_percent %}<p>Commission {{ current.commission_percent }}%</p>{% endif %}
+    {% else %}
+        <p>Compensation has not been set up.</p>
+    {% endif %}
+    {% if pending %}
+        <h2>Scheduled change</h2>
+        <p>{{ pending.get_pay_type_display }} from {{ pending.effective_from }}</p>
+        {% if pending.monthly_salary %}<p>Monthly salary {{ pending.monthly_salary }} {{ pending.currency }}</p>{% endif %}
+        {% if pending.commission_percent %}<p>Commission {{ pending.commission_percent }}%</p>{% endif %}
+        <form method="post" action="{% url 'employees:cancel_pay_plan' employee.pk pending.pk %}">
+            {% csrf_token %}
+            <button type="submit">Cancel scheduled change</button>
+        </form>
+    {% elif not employee.deactivation_date %}
+        <h2>{% if current %}Schedule a change{% else %}Set initial terms{% endif %}</h2>
+        <p>Effective from {{ effective_from }}. Enter salary in {{ employee.company.currency }}.</p>
+        <form method="post" action="{% url 'employees:save_pay_plan' employee.pk %}">
+            {% csrf_token %}
+            <input type="hidden" name="effective_from" value="{{ effective_from|date:'Y-m-d' }}">
+            {{ form.as_p }}
+            <button type="submit">Save terms</button>
+        </form>
+    {% endif %}
+    {% if plans %}
+        <h2>Compensation history</h2>
+        {% timezone employee.company.time_zone %}
+            {% for plan in plans %}
+                <article>
+                    <h3>{{ plan.effective_from }} · {{ plan.get_pay_type_display }}</h3>
+                    {% if plan.monthly_salary %}<p>Monthly salary {{ plan.monthly_salary }} {{ plan.currency }}</p>{% endif %}
+                    {% if plan.commission_percent %}<p>Commission {{ plan.commission_percent }}%</p>{% endif %}
+                    <p>Entered by {{ plan.created_by.username }} on {{ plan.created_at|date:"Y-m-d" }}</p>
+                    {% if plan.cancelled_at %}<p>Cancelled by {{ plan.cancelled_by.username }} on {{ plan.cancelled_at|date:"Y-m-d" }}</p>{% endif %}
+                </article>
+            {% endfor %}
+        {% endtimezone %}
+    {% endif %}
+{% endblock %}

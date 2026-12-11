@@ -1,5 +1,4 @@
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
-
 from django.contrib.auth.models import AbstractUser
 from django.contrib.auth.models import UserManager as DjangoUserManager
 from django.core.exceptions import ValidationError

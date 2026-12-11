@@ -5,9 +5,24 @@
         <dt>Signed in as</dt><dd>{{ user.username }}</dd>
         <dt>Role</dt><dd>{{ user.get_role_display }}</dd>
     </dl>
+    <p><a href="{% url 'operations:income' %}">Daily vehicle income</a></p>
+    <p><a href="{% url 'expenses:list' %}">Vehicle expenses</a></p>
+    {% if missing_income %}
+        <p>Today's income is pending for {{ missing_income }} vehicle{{ missing_income|pluralize }}.</p>
+    {% endif %}
     {% if user.role == "company_admin" %}
         <p><a href="{% url 'vehicles:list' %}">Vehicle register</a></p>
+        <p><a href="{% url 'employees:list' %}">Employee register</a></p>
         <p><a href="{% url 'manage_managers' %}">Manage manager accounts</a></p>
+    {% elif user.role == "manager" %}
+        <h2>Assigned vehicles</h2>
+        <ul>
+            {% for vehicle in vehicles %}
+                <li>{{ vehicle.vehicle_code }} · {{ vehicle.registration_number }}</li>
+            {% empty %}
+                <li>No vehicles currently assigned.</li>
+            {% endfor %}
+        </ul>
     {% endif %}
     <p><a href="{% url 'staff_password_change' %}">Change password</a></p>
     <form action="{% url 'staff_logout' %}" method="post">

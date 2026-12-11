@@ -1,0 +1,39 @@
+{% extends "accounts/base.html" %}
+{% load tz %}
+{% block title %}Vehicle assignments{% endblock %}
+{% block content %}
+    <a href="{% url 'vehicles:list' %}{% if vehicle.is_archived %}?status=archived{% endif %}">Back to vehicle register</a>
+    <h1>Assignments for {{ vehicle.vehicle_code }}</h1>
+    {% if vehicle.is_archived %}
+        <p>This vehicle is archived.</p>
+    {% else %}
+        {% for role, form in forms %}
+            {% if role == "driver" %}
+                {% url 'vehicles:assign_driver' vehicle.pk as action %}
+            {% else %}
+                {% url 'vehicles:assign_manager' vehicle.pk as action %}
+            {% endif %}
+            <form method="post" action="{{ action }}">
+                {% csrf_token %}
+                {{ form.as_p }}
+                <button type="submit">Save {{ role }}</button>
+            </form>
+        {% endfor %}
+    {% endif %}
+    <h2>Assignment history</h2>
+    {% timezone user.company.time_zone %}
+        {% for entry in history %}
+            <article>
+                <h3>{{ entry.employee }} · {{ entry.get_role_display }}</h3>
+                <p>Assigned {{ entry.started_at|date:"Y-m-d H:i:s T" }} by {{ entry.started_by.username }}</p>
+                {% if entry.ended_at %}
+                    <p>Ended {{ entry.ended_at|date:"Y-m-d H:i:s T" }} by {{ entry.ended_by.username }}</p>
+                {% else %}
+                    <p>Currently assigned</p>
+                {% endif %}
+            </article>
+        {% empty %}
+            <p>No assignments recorded.</p>
+        {% endfor %}
+    {% endtimezone %}
+{% endblock %}

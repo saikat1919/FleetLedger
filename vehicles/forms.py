@@ -1,6 +1,18 @@
 from django import forms
+from employees.models import Employee
 
 from .models import Vehicle
+
+
+class AssignmentForm(forms.Form):
+    employee = forms.ModelChoiceField(queryset=Employee.objects.none(), required=False, empty_label="Unassigned")
+
+    def __init__(self, *args, vehicle, role, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["employee"].label = role.label
+        self.fields["employee"].queryset = Employee.objects.filter(
+            company_id=vehicle.company_id, role=role, deactivation_date__isnull=True
+        ).order_by("name", "employee_code")
 
 
 class VehicleForm(forms.ModelForm):

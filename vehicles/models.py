@@ -1,8 +1,10 @@
+from django.conf import settings
 from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models.functions import Lower
 
 from accounts.models import Company
+from employees.models import Employee
 
 
 class Vehicle(models.Model):
@@ -30,3 +32,29 @@ class Vehicle(models.Model):
 
     def __str__(self):
         return self.vehicle_code
+
+
+class Assignment(models.Model):
+    vehicle = models.ForeignKey(Vehicle, on_delete=models.PROTECT, related_name="assignments")
+    employee = models.ForeignKey(Employee, on_delete=models.PROTECT, related_name="vehicle_assignments")
+    role = models.CharField(max_length=10, choices=Employee.Role.choices)
+    started_at = models.DateTimeField()
+    ended_at = models.DateTimeField(null=True, blank=True)
+    started_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    ended_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+", null=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["vehicle", "role"], condition=models.Q(ended_at__isnull=True),
+                name="one_current_employee_per_vehicle_role",
+            ),
+            models.UniqueConstraint(
+                fields=["employee"], condition=models.Q(role="driver", ended_at__isnull=True),
+                name="one_current_vehicle_per_driver",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(ended_at__isnull=True) | models.Q(ended_at__gte=models.F("started_at")),
+                name="assignment_dates_in_order",
+            ),
+        ]

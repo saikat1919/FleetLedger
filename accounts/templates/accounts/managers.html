@@ -5,7 +5,14 @@
     <h1>Manager accounts</h1>
     <ul>
         {% for manager in managers %}
-            <li>{{ manager.username }} · <a href="{% url 'reset_manager_password' manager.pk %}" aria-label="Reset password for {{ manager.username }}">Reset password</a></li>
+            <li>
+                {{ manager.username }} ·
+                {% if manager.is_active %}
+                    <a href="{% url 'reset_manager_password' manager.pk %}" aria-label="Reset password for {{ manager.username }}">Reset password</a>
+                {% else %}
+                    Inactive
+                {% endif %}
+            </li>
         {% empty %}
             <li>No manager accounts yet.</li>
         {% endfor %}

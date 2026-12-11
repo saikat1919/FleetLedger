@@ -1,0 +1,68 @@
+{% extends "accounts/base.html" %}
+{% block title %}Daily vehicle income{% endblock %}
+{% block content %}
+    <a href="{% url 'staff_home' %}">Back to workspace</a>
+    <h1>Daily vehicle income</h1>
+    <form method="get">
+        {{ date_form.as_p }}
+        <button type="submit">View day</button>
+    </form>
+    {% if day %}
+        <h2>{{ day }}</h2>
+        {% if closed %}<p>This month is finalized.</p>{% endif %}
+        {% for vehicle in vehicles %}
+            {% with entry=vehicle.day_entries.0 %}
+                <section>
+                    <h3>{{ vehicle.vehicle_code }}</h3>
+                    {% if entry %}
+                        <p>{% if entry.amount %}{{ entry.amount }} {{ entry.currency }}{% else %}No Income{% endif %}</p>
+                    {% else %}
+                        <p>Pending</p>
+                    {% endif %}
+                    {% if not closed %}
+                        {% if not entry or user.role == "company_admin" %}
+                            <form method="post" action="{% url 'operations:save_income' vehicle.pk %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="date" value="{{ day|date:'Y-m-d' }}">
+                                <label>Entry type
+                                    <select name="status">
+                                        <option value="income">Income</option>
+                                        <option value="none" {% if entry and not entry.amount %}selected{% endif %}>No Income</option>
+                                    </select>
+                                </label>
+                                <p><label>Amount ({{ entry.currency|default:company.currency }})
+                                    <input type="number" name="amount" min="0.01" step="0.01" value="{{ entry.amount|default_if_none:'' }}">
+                                </label></p>
+                                {% if entry %}
+                                    <input type="hidden" name="version" value="{{ entry.pk }}-{{ entry.revision }}">
+                                    <p><label>Reason for change <input name="reason" maxlength="250" required></label></p>
+                                    <button name="action" value="correct">Save correction</button>
+                                    <button name="action" value="remove">Remove entry</button>
+                                {% else %}
+                                    <button name="action" value="add">Submit daily income</button>
+                                {% endif %}
+                            </form>
+                        {% endif %}
+                    {% endif %}
+                </section>
+            {% endwith %}
+        {% empty %}
+            <p>No eligible vehicles for this date.</p>
+        {% endfor %}
+        {% if changes %}
+            <h2>Change history</h2>
+            {% load tz %}
+            {% timezone company.time_zone %}
+                {% for change in changes %}
+                    <article>
+                        <h3>{{ change.vehicle.vehicle_code }} · {{ change.action|capfirst }}</h3>
+                        <p>{{ change.actor.username }} · {{ change.recorded_at|date:"Y-m-d H:i:s T" }}</p>
+                        {% if change.action != "add" %}<p>Before: {{ change.previous_amount|default_if_none:"No Income" }} {% if change.previous_amount %}{{ change.currency }}{% endif %}</p>{% endif %}
+                        {% if change.action != "remove" %}<p>After: {{ change.new_amount|default_if_none:"No Income" }} {% if change.new_amount %}{{ change.currency }}{% endif %}</p>{% endif %}
+                        {% if change.reason %}<p>{{ change.reason }}</p>{% endif %}
+                    </article>
+                {% endfor %}
+            {% endtimezone %}
+        {% endif %}
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends "accounts/base.html" %}
+{% block title %}Vehicle expense{% endblock %}
+{% block content %}
+    <a href="{{ back_url }}">Back to vehicle expenses</a>
+    <h1>{% if entry %}Edit expense{% else %}Add expense{% endif %}</h1>
+    <p>{{ vehicle.vehicle_code }} · {{ day }} · {{ entry.currency|default:user.company.currency }}</p>
+    <p>For fuel, enter the total cost attributable to this operating day.</p>
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        {% if entry %}
+            <input type="hidden" name="revision" value="{{ entry.revision }}">
+            <p><label>Reason for change <input name="reason" maxlength="250" value="{{ reason }}" required></label></p>
+            <button name="action" value="correct">Save correction</button>
+            <button name="action" value="remove" formnovalidate>Remove expense</button>
+        {% else %}
+            <input type="hidden" name="submission_id" value="{{ token }}">
+            <button name="action" value="add">Save expense</button>
+        {% endif %}
+    </form>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "accounts/base.html" %}
+{% block title %}Employee register{% endblock %}
+{% block content %}
+    <a href="{% url 'staff_home' %}">Back to workspace</a>
+    <h1>Employee register</h1>
+    <nav aria-label="Employee status">
+        <a href="{% url 'employees:list' %}" {% if not inactive %}aria-current="page"{% endif %}>Active</a> ·
+        <a href="?status=inactive" {% if inactive %}aria-current="page"{% endif %}>Inactive</a>
+    </nav>
+    <p><a href="{% url 'employees:add' %}">Add employee</a></p>
+    <h2>{% if inactive %}Inactive{% else %}Active{% endif %} employees</h2>
+    <ul>
+        {% for employee in employees %}
+            <li><a href="{% url 'employees:edit' employee.pk %}">{{ employee.name }}</a> · {{ employee.employee_code }} · {{ employee.get_role_display }}</li>
+        {% empty %}
+            <li>No {% if inactive %}inactive{% else %}active{% endif %} employees.</li>
+        {% endfor %}
+    </ul>
+{% endblock %}

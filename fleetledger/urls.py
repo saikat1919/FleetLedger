@@ -7,6 +7,9 @@ from accounts import views
 urlpatterns = [
     path("", views.staff_home, name="staff_home"),
     path("vehicles/", include("vehicles.urls")),
+    path("income/", include("operations.urls")),
+    path("expenses/", include("operations.expense_urls")),
+    path("employees/", include("employees.urls")),
     path("managers/", views.manage_managers, name="manage_managers"),
     path("managers/<int:manager_id>/reset-password/", views.reset_manager_password, name="reset_manager_password"),
     path("password/change/", views.change_staff_password, name="staff_password_change"),

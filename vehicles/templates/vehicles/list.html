@@ -13,6 +13,7 @@
         <article>
             <h3><a href="{% url 'vehicles:edit' vehicle.pk %}">{{ vehicle.vehicle_code }}</a></h3>
             <p>{{ vehicle.registration_number }} · {{ vehicle.vehicle_type }}</p>
+            <p><a href="{% url 'vehicles:assignments' vehicle.pk %}">Assignments for {{ vehicle.vehicle_code }}</a></p>
             {% if archived %}
                 <form method="post" action="{% url 'vehicles:restore' vehicle.pk %}">
                     {% csrf_token %}<button type="submit">Restore {{ vehicle.vehicle_code }}</button>
