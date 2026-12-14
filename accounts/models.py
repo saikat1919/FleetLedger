@@ -83,3 +83,17 @@ class User(AbstractUser):
                 name="one_admin_per_company",
             ),
         ]
+
+
+class AuditEvent(models.Model):
+    # Administrative changes without a separate history table.
+    company = models.ForeignKey(Company, on_delete=models.PROTECT, related_name="audit_events")
+    actor = models.ForeignKey(User, on_delete=models.PROTECT)
+    action = models.CharField(max_length=80)
+    target = models.CharField(max_length=200)
+    details = models.CharField(max_length=250, blank=True)
+    recorded_at = models.DateTimeField(auto_now_add=True)
+
+
+def record_admin_change(actor, action, target, details=""):
+    AuditEvent.objects.create(company=actor.company, actor=actor, action=action, target=target, details=details)

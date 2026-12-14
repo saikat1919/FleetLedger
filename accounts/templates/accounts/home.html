@@ -15,11 +15,13 @@
             <a href="{% url 'mileage:list' %}?date={{ day|date:'Y-m-d' }}">Daily vehicle mileage</a>
             <a href="{% url 'employees:attendance' %}{% if user.role == 'company_admin' %}?date={{ day|date:'Y-m-d' }}{% endif %}">Daily attendance</a>
             <h2>Reports</h2>
+            <a href="{% url 'transaction_report' %}?start_date={{ day|date:'Y-m-d' }}&amp;end_date={{ day|date:'Y-m-d' }}{% if selected %}&amp;vehicle={{ selected.pk }}{% endif %}">Vehicle transactions</a>
             <a href="{% url 'vehicle_report' %}?start_date={{ day|date:'Y-m-d' }}&amp;end_date={{ day|date:'Y-m-d' }}{% if selected %}&amp;vehicle={{ selected.pk }}{% endif %}">Vehicle profit and loss</a>
             {% if user.role == "company_admin" %}
                 <a href="{% url 'company_report' %}?month={{ day|date:'Y-m' }}">Company profit and loss</a>
                 <a href="{% url 'employees:payroll' %}?month={{ day|date:'Y-m' }}">Monthly payroll preview</a>
                 <h2>Administration</h2>
+                <a href="{% url 'activity_history' %}?date={{ day|date:'Y-m-d' }}">Activity history</a>
                 <a href="{% url 'vehicles:list' %}">Vehicle register</a>
                 <a href="{% url 'employees:list' %}">Employee register</a>
                 <a href="{% url 'employees:calendar' %}">Company working calendar</a>

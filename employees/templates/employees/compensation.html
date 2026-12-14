@@ -35,7 +35,7 @@
         <h2>Compensation history</h2>
         {% timezone employee.company.time_zone %}
             {% for plan in plans %}
-                <article>
+                <article id="record-{{ plan.pk }}">
                     <h3>{{ plan.effective_from }} · {{ plan.get_pay_type_display }}</h3>
                     {% if plan.monthly_salary %}<p>Monthly salary {{ plan.monthly_salary }} {{ plan.currency }}</p>{% endif %}
                     {% if plan.commission_percent %}<p>Commission {{ plan.commission_percent }}%</p>{% endif %}

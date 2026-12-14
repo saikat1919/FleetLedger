@@ -54,7 +54,7 @@
         <h2>Change history</h2>
         {% timezone user.company.time_zone %}
             {% for change in changes %}
-                <p>
+                <p id="record-{{ change.pk }}">
                     <strong>{{ change.employee }}</strong><br>
                     {{ change.previous_status }} → {{ change.new_status }}<br>
                     {{ change.actor.username }} · {{ change.recorded_at|date:"Y-m-d H:i:s T" }}

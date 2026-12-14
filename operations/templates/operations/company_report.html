@@ -71,7 +71,7 @@
             <p><a href="?month={{ start|date:'Y-m' }}&amp;download=transactions">Download active transactions CSV</a></p>
             {% timezone user.company.time_zone %}
                 {% for item in entries %}
-                    <article>
+                    <article id="record-{{ item.pk }}">
                         <h3>{{ item.date }} · {{ item.get_kind_display }} · {{ item.amount|floatformat:2 }} {{ item.currency }}</h3>
                         <p>{{ item.details }}</p>
                         <p>Recorded by {{ item.created_by.username }} on {{ item.created_at|date:"Y-m-d H:i T" }}</p>

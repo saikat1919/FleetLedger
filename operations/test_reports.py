@@ -13,7 +13,7 @@ from vehicles.models import Assignment, Vehicle
 from .models import DailyIncome, DailyMileage, Expense
 
 
-class VehicleReportTests(TestCase):
+class ReportTestCase(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.company = Company.objects.create(name="Sunrise")
@@ -34,7 +34,7 @@ class VehicleReportTests(TestCase):
 
     def setUp(self):
         self.client.force_login(self.admin)
-        self.url = reverse("vehicle_report")
+        self.url = reverse(self.report_name)
         self.filters = {"start_date": self.yesterday, "end_date": self.today}
 
     def income(self, day, amount, vehicle=None):
@@ -53,6 +53,10 @@ class VehicleReportTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("attachment", response["Content-Disposition"])
         return list(csv.DictReader(StringIO(response.content.decode())))
+
+
+class VehicleReportTests(ReportTestCase):
+    report_name = "vehicle_report"
 
     def test_srs_example_and_filtered_daily_export(self):
         self.income(self.today, 12000)
@@ -166,3 +170,107 @@ class VehicleReportTests(TestCase):
             response = self.client.get(self.url, {**self.filters, **fields, "download": "csv"})
             self.assertTrue(response.context["form"].errors)
             self.assertNotIn("Content-Disposition", response)
+
+
+class TransactionReportTests(ReportTestCase):
+    report_name = "transaction_report"
+
+    def test_report_and_csv_show_individual_entries(self):
+        self.income(self.today, 12000)
+        self.income(self.yesterday, None)
+        self.expense(self.today, "road", "100.15")
+        self.expense(self.today, "road", 200)
+        self.expense(self.today, "garage", 500, removed=True)
+        self.expense(self.yesterday, "fuel", "25.30", currency="USD")
+        self.mileage(self.today, 200)
+        self.company.transactions.create(date=self.today, kind="income", amount=800, details="Office",
+                                         currency="BDT", created_by=self.admin)
+        page = self.client.get(self.url, self.filters)
+        self.assertContains(page, "4 transactions")
+        self.assertContains(page, "Download CSV")
+        self.assertNotContains(page, "Office")
+        rows = self.download()
+        self.assertEqual([row["Amount"] for row in rows], ["12000.00", "100.15", "200.00", "25.30"])
+        self.assertEqual([row["Type"] for row in rows], ["Vehicle income", "Road", "Road", "Daily fuel"])
+        self.assertEqual(rows[-1]["Currency"], "USD")
+        for entry, row in zip(page.context["rows"], rows):
+            self.assertEqual(entry["date"].isoformat(), row["Date"])
+            self.assertEqual(entry["amount"], Decimal(row["Amount"]))
+            self.assertEqual(entry["vehicle"], row["Vehicle"])
+            self.assertEqual(entry["creator"], row["Created by"])
+
+    def test_filters_and_links_preserve_vehicle_and_date(self):
+        self.income(self.today, 400)
+        self.income(self.today, 300, self.second)
+        self.income(self.yesterday, 200)
+        self.expense(self.today, "garage", 150)
+        self.expense(self.today, "road", 100)
+        query = {"vehicle": self.vehicle.pk, "start_date": self.today, "end_date": self.today}
+        self.assertEqual([row["Amount"] for row in self.download(**query, kind="income")], ["400.00"])
+        self.assertEqual([row["Amount"] for row in self.download(kind="garage")], ["150.00"])
+        page = self.client.get(self.url, {**query, "kind": "road"})
+        self.assertContains(page, "100.00")
+        self.assertNotContains(page, "150.00")
+        link = f'{self.url}?start_date={self.today}&amp;end_date={self.today}&amp;vehicle={self.vehicle.pk}'
+        self.assertContains(self.client.get(reverse("vehicle_report"), query), link)
+        self.assertContains(self.client.get(reverse("staff_home"), {"vehicle": self.vehicle.pk}), link)
+
+    def test_pagination_keeps_filters_and_exports_all_rows(self):
+        for amount in range(1, 52):
+            self.expense(self.today, "road", amount)
+        self.expense(self.today, "garage", 200)
+        first = self.client.get(self.url)
+        self.assertContains(first, f"start_date={self.today.replace(day=1)}&amp;end_date={self.today}&amp;page=2")
+        filters = {**self.filters, "vehicle": self.vehicle.pk, "kind": "road"}
+        first = self.client.get(self.url, filters)
+        self.assertContains(first, "51 transactions")
+        self.assertContains(first, f"vehicle={self.vehicle.pk}&amp;kind=road&amp;page=2")
+        second = self.client.get(self.url, {**filters, "page": 2})
+        self.assertContains(second, "Page 2 of 2")
+        self.assertEqual(len(second.context["rows"]), 1)
+        self.assertContains(second, "51.00")
+        self.assertEqual(len(self.download(**filters, page=2)), 51)
+
+    def test_manager_only_sees_eligible_dates_on_current_vehicles(self):
+        self.expense(self.yesterday, "road", 500)
+        self.income(self.yesterday, 100)
+        self.income(self.today, 200, self.second)
+        self.expense(self.today, "fuel", 80)
+        self.client.force_login(self.manager)
+        page = self.client.get(self.url, self.filters)
+        self.assertContains(page, "1 transaction")
+        self.assertNotContains(page, "Truck 2")
+        self.assertEqual([row["Amount"] for row in self.download()], ["80.00"])
+        self.assignment.ended_at = self.midnight + timedelta(seconds=1)
+        self.assignment.save()
+        self.assertEqual(self.download(), [])
+
+    def test_archived_vehicle_and_spreadsheet_text(self):
+        self.vehicle.is_archived = True
+        self.vehicle.vehicle_code = "=Truck"
+        self.vehicle.save()
+        details = ' +Bridge, "ঢাকা"'
+        Expense.objects.create(vehicle=self.vehicle, date=self.today, kind="road", amount="25.50",
+                               category="@Toll", details=details, currency="BDT", created_by=self.manager)
+        row = self.download()[0]
+        self.assertEqual(row["Vehicle"], "'=Truck")
+        self.assertEqual(row["Category"], "'@Toll")
+        self.assertEqual(row["Details"], "'" + details)
+        self.assertEqual(row["Created by"], "manager")
+        self.client.force_login(self.manager)
+        self.assertEqual(self.download(), [])
+
+    def test_invalid_filters_and_unauthorized_downloads(self):
+        self.income(self.today, 500)
+        other = Company.objects.create(name="Other")
+        self.client.force_login(User.objects.create_user(username="other", company=other, role=UserRole.COMPANY_ADMIN))
+        self.assertEqual(self.download(), [])
+        for invalid in [{"vehicle": self.vehicle.pk}, {"kind": "overhead"}, {"start_date": "bad"},
+                        {"end_date": self.today + timedelta(days=1)}]:
+            page = self.client.get(self.url, {**self.filters, **invalid, "download": "csv"})
+            self.assertTrue(page.context["form"].errors)
+            self.assertNotIn("Content-Disposition", page)
+            self.assertNotContains(page, "Truck 1")
+        self.client.force_login(User.objects.create_superuser(username="platform"))
+        self.assertEqual(self.client.get(self.url).status_code, 403)
+        self.assertEqual(self.client.get(self.url, {**self.filters, "download": "csv"}).status_code, 403)

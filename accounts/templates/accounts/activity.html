@@ -1,0 +1,51 @@
+{% extends "accounts/base.html" %}
+{% block title %}Activity history{% endblock %}
+{% block main_attributes %} class="vehicle-report activity"{% endblock %}
+{% block content %}
+    <a href="{% url 'staff_home' %}">Back to workspace</a>
+    <h1>Activity history</h1>
+    <p>{{ user.company.name }} · Times shown in {{ user.company.time_zone }}</p>
+    <form method="get">
+        {{ form.as_div }}
+        <button>Show activity</button>
+    </form>
+    {% if day %}
+        <section>
+            <h2>{{ day|date:"l, j F Y" }}</h2>
+            <p>Changes appear on the day they were recorded. Open a linked record to review its history.</p>
+            {% if page %}
+                <p>Showing {{ page.start_index }}–{{ page.end_index }} of {{ page.paginator.count }}</p>
+                <ol>
+                    {% for item in page %}
+                        <li>
+                            <time datetime="{{ item.when|date:'c' }}">{{ item.when|date:"H:i:s T" }}</time>
+                            <strong>{{ item.action }}</strong>
+                            <span>By {{ item.actor }}</span>
+                            <div>
+                                {% if item.link %}
+                                    <a href="{{ item.link }}">{{ item.target }}</a>
+                                {% else %}
+                                    {{ item.target }}
+                                {% endif %}
+                                {% if item.details %}<small>{{ item.details }}</small>{% endif %}
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ol>
+                {% if page.has_other_pages %}
+                    <nav aria-label="Activity pages">
+                        {% if page.has_previous %}
+                            <a href="{% querystring date=day|date:'Y-m-d' page=page.previous_page_number %}">Previous</a>
+                        {% endif %}
+                        Page {{ page.number }} of {{ page.paginator.num_pages }}
+                        {% if page.has_next %}
+                            <a href="{% querystring date=day|date:'Y-m-d' page=page.next_page_number %}">Next</a>
+                        {% endif %}
+                    </nav>
+                {% endif %}
+            {% else %}
+                <p>No activity matches these filters.</p>
+            {% endif %}
+        </section>
+    {% endif %}
+{% endblock %}

@@ -111,6 +111,13 @@ def vehicle_results(user, vehicles, start, end):
     return results
 
 
+def csv_text(value):
+    # Keep user-entered text from being interpreted as a spreadsheet formula.
+    if value.lstrip().startswith(("=", "+", "-", "@")):
+        return "'" + value
+    return value
+
+
 def vehicle_csv(results, start, end):
     response = HttpResponse(content_type="text/csv; charset=utf-8")
     response["Content-Disposition"] = f'attachment; filename="vehicle-profit-{start}-{end}.csv"'
@@ -118,9 +125,7 @@ def vehicle_csv(results, start, end):
     writer.writerow(["Vehicle", "Date", "Currency", "Income status", "Income", "Road", "Fuel", "Garage",
                      "Total expenses", "Operating profit (before payroll)", "Distance (km)", "Mileage status"])
     for result in results:
-        code = result["vehicle"].vehicle_code
-        if code.lstrip().startswith(("=", "+", "-", "@")):
-            code = "'" + code
+        code = csv_text(result["vehicle"].vehicle_code)
         for date, day in result["days"]:
             distance = day["distance"]
             mileage_status = "Pending" if distance is None else "Recorded"
@@ -136,10 +141,7 @@ def vehicle_csv(results, start, end):
     return response
 
 
-@never_cache
-@login_required
-@require_GET
-def vehicle_report(request):
+def report_form_and_vehicles(request, form_class):
     user = request.user
     if user.role == UserRole.PLATFORM_ADMIN:
         raise PermissionDenied
@@ -150,15 +152,22 @@ def vehicle_report(request):
         vehicles = operating_vehicles(user, today, Q())
     vehicles = vehicles.order_by("vehicle_code")
     defaults = {"start_date": today.replace(day=1), "end_date": today}
-    form = VehicleReportForm(request.GET or defaults, vehicles=vehicles, today=today)
+    form = form_class(request.GET or defaults, vehicles=vehicles, today=today)
+    if form.is_valid() and form.cleaned_data["vehicle"]:
+        vehicles = vehicles.filter(pk=form.cleaned_data["vehicle"].pk)
+    return form, vehicles
+
+
+@never_cache
+@login_required
+@require_GET
+def vehicle_report(request):
+    form, vehicles = report_form_and_vehicles(request, VehicleReportForm)
     context = {"form": form}
     if form.is_valid():
         start = form.cleaned_data["start_date"]
         end = form.cleaned_data["end_date"]
-        vehicle = form.cleaned_data["vehicle"]
-        if vehicle:
-            vehicles = vehicles.filter(pk=vehicle.pk)
-        results = vehicle_results(user, vehicles, start, end)
+        results = vehicle_results(request.user, vehicles, start, end)
         if request.GET.get("download") == "csv":
             return vehicle_csv(results, start, end)
         context.update(results=results, start=start, end=end)

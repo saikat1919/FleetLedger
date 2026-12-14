@@ -10,7 +10,7 @@ from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods
 
 from .forms import ManagerCreationForm, StaffPasswordChangeForm
-from .models import User, UserRole
+from .models import User, UserRole, record_admin_change
 from .dashboard import dashboard_context
 
 
@@ -40,6 +40,7 @@ def manage_managers(request):
         try:
             with transaction.atomic():
                 form.save()
+                record_admin_change(request.user, "Manager account created", manager.username)
         except IntegrityError:
             if not User.objects.filter(username=manager.username).exists():
                 raise
@@ -60,7 +61,9 @@ def reset_manager_password(request, manager_id):
     if request.method == "POST" and form.is_valid():
         form.save(commit=False)
         manager.must_change_password = True
-        manager.save(update_fields=["password", "must_change_password"])
+        with transaction.atomic():
+            manager.save(update_fields=["password", "must_change_password"])
+            record_admin_change(request.user, "Temporary password set", manager.username)
         messages.success(request, f"Temporary password set for {manager.username}.")
         return redirect("manage_managers")
     return render(request, "accounts/reset_password.html", {"form": form, "manager": manager})
@@ -77,9 +80,12 @@ def change_staff_password(request):
         previous_hash = user.password
         form.save(commit=False)
         # A concurrent admin reset takes precedence over an older change request.
-        updated = User.objects.filter(pk=user.pk, password=previous_hash).update(
-            password=user.password, must_change_password=False
-        )
+        with transaction.atomic():
+            updated = User.objects.filter(pk=user.pk, password=previous_hash).update(
+                password=user.password, must_change_password=False
+            )
+            if updated and user.company_id:
+                record_admin_change(user, "Password changed", user.username)
         if updated:
             update_session_auth_hash(request, user)
             messages.success(request, "Your password has been changed.")

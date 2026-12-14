@@ -8,7 +8,7 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from accounts.models import UserRole
+from accounts.models import UserRole, record_admin_change
 from employees.models import Employee
 from .forms import AssignmentForm, VehicleForm
 from .models import Assignment, Vehicle
@@ -58,6 +58,11 @@ def vehicle_form(request, vehicle_id=None):
                 raise
             form.add_error("vehicle_code", "This vehicle ID or name is already in use in your company.")
         else:
+            if vehicle_id is None:
+                record_admin_change(request.user, "Vehicle added", vehicle.vehicle_code)
+            elif form.has_changed():
+                record_admin_change(request.user, "Vehicle updated", vehicle.vehicle_code,
+                                    ", ".join(form.changed_data).replace("_", " "))
             messages.success(request, f"Saved vehicle {vehicle.vehicle_code}.")
             if vehicle.is_archived:
                 return redirect(reverse("vehicles:list", query={"status": "archived"}))
@@ -70,6 +75,9 @@ def vehicle_form(request, vehicle_id=None):
 @transaction.atomic
 def set_archive_status(request, vehicle_id, archived):
     vehicle = get_object_or_404(company_vehicles(request.user).select_for_update(), pk=vehicle_id)
+    if vehicle.is_archived != archived:
+        action = "Vehicle archived" if archived else "Vehicle restored"
+        record_admin_change(request.user, action, vehicle.vehicle_code)
     vehicle.is_archived = archived
     vehicle.save(update_fields=["is_archived"])
     if archived:

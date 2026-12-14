@@ -59,7 +59,7 @@
             <h2>Change history</h2>
             {% timezone user.company.time_zone %}
                 {% for change in changes %}
-                    <article>
+                    <article id="record-{{ change.pk }}">
                         <h3>{{ change.vehicle.vehicle_code }} · {{ change.action|capfirst }}</h3>
                         <p>{{ change.actor.username }} · {{ change.recorded_at|date:"Y-m-d H:i:s T" }}</p>
                         {% if change.action != "add" %}<p>Before: {{ change.previous_reading|default_if_none:"No Movement" }}</p>{% endif %}

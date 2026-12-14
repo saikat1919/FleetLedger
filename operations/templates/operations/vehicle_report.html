@@ -11,6 +11,7 @@
     </form>
     {% if start %}
         <h2>{{ start }} – {{ end }}</h2>
+        <a href="{% url 'transaction_report' %}?start_date={{ start|date:'Y-m-d' }}&amp;end_date={{ end|date:'Y-m-d' }}{% if form.cleaned_data.vehicle %}&amp;vehicle={{ form.cleaned_data.vehicle.pk }}{% endif %}">View individual transactions</a>
         <p>Operating profit (before payroll) equals recorded income less road, fuel and garage expenses. Company overhead is excluded.</p>
         {% for result in results %}
             <section>

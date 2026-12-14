@@ -7,7 +7,7 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from accounts.models import User, UserRole
+from accounts.models import User, UserRole, record_admin_change
 from operations.models import ClosedMonth
 from .forms import EmployeeContactForm, EmployeeCreationForm
 from .models import Employee, company_today
@@ -47,6 +47,7 @@ def add_employee(request):
                     form.add_error("joining_date", "This joining date would change attendance in a finalized month.")
                     return render(request, "employees/form.html", {"form": form, "employee": employee})
                 form.save()
+                record_admin_change(request.user, "Employee added", employee.employee_code)
         except IntegrityError:
             if employees.filter(employee_code__iexact=employee.employee_code).exists():
                 form.add_error("employee_code", "This employee ID is already in use in your company.")
@@ -67,7 +68,11 @@ def edit_employee(request, pk):
     employee = get_object_or_404(company_employees(request.user), pk=pk)
     form = EmployeeContactForm(request.POST if request.method == "POST" else None, instance=employee)
     if request.method == "POST" and form.is_valid():
-        employee.save(update_fields=form.Meta.fields)
+        with transaction.atomic():
+            employee.save(update_fields=form.Meta.fields)
+            if form.has_changed():
+                record_admin_change(request.user, "Employee updated", employee.employee_code,
+                                    ", ".join(form.changed_data))
         messages.success(request, "Contact details updated.")
         return redirect("employees:edit", pk=pk)
     return render(request, "employees/form.html", {"form": form, "employee": employee})
@@ -80,7 +85,9 @@ def deactivate_employee(request, pk):
     employees = company_employees(request.user)
     employee = get_object_or_404(employees.select_for_update(), pk=pk)
     today = company_today(request.user.company)
-    employees.filter(pk=pk, deactivation_date__isnull=True).update(deactivation_date=today)
+    changed = employees.filter(pk=pk, deactivation_date__isnull=True).update(deactivation_date=today)
+    if changed:
+        record_admin_change(request.user, "Employee deactivated", employee.employee_code)
     employee.pay_plans.filter(cancelled_at__isnull=True, effective_from__gt=today).update(
         cancelled_at=timezone.now(), cancelled_by=request.user
     )

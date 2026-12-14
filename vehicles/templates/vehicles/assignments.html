@@ -23,7 +23,7 @@
     <h2>Assignment history</h2>
     {% timezone user.company.time_zone %}
         {% for entry in history %}
-            <article>
+            <article id="record-{{ entry.pk }}">
                 <h3>{{ entry.employee }} · {{ entry.get_role_display }}</h3>
                 <p>Assigned {{ entry.started_at|date:"Y-m-d H:i:s T" }} by {{ entry.started_by.username }}</p>
                 {% if entry.ended_at %}

@@ -33,7 +33,7 @@
             <h2>Change history</h2>
             {% timezone user.company.time_zone %}
             {% for change in changes %}
-                <article>
+                <article id="record-{{ change.pk }}">
                     <h3>{{ change.expense.vehicle.vehicle_code }} · Expense #{{ change.expense_id }}</h3>
                     <p>{{ change.action|capfirst }} · {{ change.actor.username }} · {{ change.recorded_at|date:"Y-m-d H:i:s T" }}</p>
                     {% if change.before %}<p>Before: {{ change.before.kind }} {{ change.before.category }} · {{ change.before.amount }} {{ change.before.currency }} {{ change.before.details }}</p>{% endif %}

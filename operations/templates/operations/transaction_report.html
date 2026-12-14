@@ -1,0 +1,61 @@
+{% extends "accounts/base.html" %}
+{% block title %}Vehicle transactions{% endblock %}
+{% block main_attributes %} class="vehicle-report"{% endblock %}
+{% block content %}
+    <a href="{% url 'staff_home' %}">Back to workspace</a>
+    <h1>Vehicle transactions</h1>
+    <form method="get">
+        {{ form.as_div }}
+        <button>View report</button>
+        <button name="download" value="csv">Download CSV</button>
+    </form>
+    {% if start %}
+        <section>
+            <h2>{{ start }} – {{ end }}</h2>
+            <p>Each row shows a daily income total or an individual expense.
+                <a href="{% url 'vehicle_report' %}?start_date={{ start|date:'Y-m-d' }}&amp;end_date={{ end|date:'Y-m-d' }}{% if form.cleaned_data.vehicle %}&amp;vehicle={{ form.cleaned_data.vehicle.pk }}{% endif %}">View daily totals and income status</a>
+            </p>
+            {% if rows %}
+                <div class="report-table transactions" tabindex="0" role="region" aria-label="Vehicle transactions">
+                    <table>
+                        <caption>{{ rows.paginator.count }} transaction{{ rows.paginator.count|pluralize }}</caption>
+                        <thead>
+                            <tr>
+                                <th>Date</th><th>Vehicle</th><th>Type</th><th>Category</th>
+                                <th>Details</th><th class="amount">Amount</th><th>Currency</th><th>Created by</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in rows %}
+                                <tr>
+                                    <td>{{ row.date|date:"Y-m-d" }}</td>
+                                    <th scope="row">{{ row.vehicle }}</th>
+                                    <td>{{ row.type }}</td>
+                                    <td>{{ row.category|default:"—" }}</td>
+                                    <td>{{ row.details|default:"—" }}</td>
+                                    <td class="amount">{{ row.amount|floatformat:2 }}</td>
+                                    <td>{{ row.currency }}</td>
+                                    <td>{{ row.creator }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% if rows.has_other_pages %}
+                    <nav class="transaction-pages" aria-label="Transaction pages">
+                        {% if rows.has_previous %}
+                            <a href="{% querystring start_date=start|date:'Y-m-d' end_date=end|date:'Y-m-d' page=rows.previous_page_number %}">Previous</a>
+                        {% endif %}
+                        <span>Page {{ rows.number }} of {{ rows.paginator.num_pages }}</span>
+                        {% if rows.has_next %}
+                            <a href="{% querystring start_date=start|date:'Y-m-d' end_date=end|date:'Y-m-d' page=rows.next_page_number %}">Next</a>
+                        {% endif %}
+                    </nav>
+                    <p>The CSV includes all matching transactions across all pages.</p>
+                {% endif %}
+            {% else %}
+                <p>No vehicle transactions match these filters.</p>
+            {% endif %}
+        </section>
+    {% endif %}
+{% endblock %}

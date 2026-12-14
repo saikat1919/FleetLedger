@@ -110,6 +110,11 @@ class PayrollTests(TestCase):
         self.assertEqual(payment.paid_by, self.admin)
         self.client.post(paid, {"confirm": "yes"})
         self.assertEqual(PaymentRecord.objects.get().paid_at, payment.paid_at)
+        activity = self.client.get(reverse("activity_history"), {"area": "payroll"})
+        self.assertContains(activity, "Payroll finalized", count=1)
+        self.assertContains(activity, "Payroll adjusted", count=1)
+        self.assertContains(activity, "Salary marked paid", count=1)
+        self.assertContains(activity, f"month=2026-02#employee-{self.driver.pk}")
         self.driver.name = "Renamed employee"
         self.driver.save()
         self.truck.vehicle_code = "Renamed truck"

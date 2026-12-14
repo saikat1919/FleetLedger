@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.db import transaction
 
 from .forms import CompanyCreationForm
-from .models import Company, User, UserRole
+from .models import AuditEvent, Company, User, UserRole
 
 platform_admin = admin.AdminSite()
 platform_admin.site_header = "FleetLedger Platform Administration"
@@ -44,6 +44,14 @@ class CompanyAdmin(admin.ModelAdmin):
                 company=obj,
                 role=UserRole.COMPANY_ADMIN,
             )
+            action = "Company created"
+        elif "is_active" in form.changed_data:
+            action = "Company reactivated" if obj.is_active else "Company suspended"
+        elif form.has_changed():
+            action = "Company settings updated"
+        else:
+            return
+        AuditEvent.objects.create(company=obj, actor=request.user, action=action, target=obj.name)
 
     def has_delete_permission(self, request, obj=None):
         return False

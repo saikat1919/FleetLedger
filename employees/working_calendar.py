@@ -10,7 +10,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST
 
-from accounts.models import Company, UserRole
+from accounts.models import Company, UserRole, record_admin_change
 from operations.models import ClosedMonth
 from .forms import CompanyHolidayForm, WeeklyScheduleForm
 from .models import company_today
@@ -102,8 +102,12 @@ def calendar_page(request):
                     if current and days == current.working_days:
                         if scheduled:
                             scheduled.delete()
-                    else:
-                        company.weekly_schedules.update_or_create(effective_from=effective, defaults={"working_days": days})
+                            record_admin_change(request.user, "Scheduled working days cancelled", str(effective))
+                    elif not scheduled or days != scheduled.working_days:
+                        schedule, _ = company.weekly_schedules.update_or_create(
+                            effective_from=effective, defaults={"working_days": days}
+                        )
+                        record_admin_change(request.user, "Working days set", str(effective), schedule.weekday_names)
                     messages.success(request, "Working days saved.")
                     return redirect("employees:calendar")
         elif action == "holiday":
@@ -116,6 +120,7 @@ def calendar_page(request):
                     holiday_form.add_error("date", "A holiday already exists on this date.")
                 else:
                     company.holidays.create(**holiday_form.cleaned_data)
+                    record_admin_change(request.user, "Holiday added", str(day))
                     messages.success(request, "Holiday added.")
                     return redirect("employees:calendar")
         else:
@@ -140,6 +145,7 @@ def remove_holiday(request, pk):
     if holiday.date < company_today(company) or finalized(company, holiday.date):
         messages.error(request, "This holiday is part of the calendar history.")
     else:
+        record_admin_change(request.user, "Holiday removed", str(holiday.date))
         holiday.delete()
         messages.success(request, "Holiday removed.")
     return redirect("employees:calendar")

@@ -21,7 +21,7 @@ from employees.working_calendar import admin_company, finalized
 from vehicles.models import Vehicle
 from .forms import CompanyTransactionForm, IncomeDateForm
 from .models import CompanyTransaction
-from .reports import calculate_profit, empty_amounts, vehicle_results
+from .reports import calculate_profit, csv_text, empty_amounts, vehicle_results
 
 
 def report_url(day):
@@ -95,10 +95,7 @@ def company_csv(summary, download):
         for entry in summary["entries"]:
             if entry.removed_at:
                 continue
-            details = entry.details
-            if details.lstrip().startswith(("=", "+", "-", "@")):
-                details = "'" + details
-            writer.writerow([entry.date, entry.get_kind_display(), details, entry.amount, entry.currency])
+            writer.writerow([entry.date, entry.get_kind_display(), csv_text(entry.details), entry.amount, entry.currency])
         return response
 
     writer.writerow(["Month", "Through", "Status", "Currency", "Vehicle income", "Road", "Fuel", "Garage",

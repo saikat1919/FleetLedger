@@ -40,6 +40,13 @@ class VehicleReportForm(forms.Form):
         return data
 
 
+class TransactionReportForm(VehicleReportForm):
+    kind = forms.ChoiceField(
+        label="Transaction type", required=False,
+        choices=[("", "All types"), ("income", "Vehicle income")] + Expense.Kind.choices,
+    )
+
+
 class IncomeDateForm(forms.Form):
     date = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"))
 

@@ -18,7 +18,7 @@
     <h2>Leave history</h2>
     {% timezone user.company.time_zone %}
         {% for approval in approvals %}
-            <article>
+            <article id="record-{{ approval.pk }}">
                 <h3>{{ approval.employee }}</h3>
                 <p>{{ approval.leave_type }} · {{ approval.start_date }} – {{ approval.end_date }}</p>
                 {% if not approval.cancelled_at %}

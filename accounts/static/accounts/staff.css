@@ -56,8 +56,34 @@ a { color: #20594a; }
 .report-table th:first-child { text-align: left; }
 .report-table thead { background: #edf4f0; }
 .report-table .loss { color: #922b23; }
+.transactions caption { text-align: left; font-weight: 600; padding-bottom: .5rem; }
+.transactions th, .transactions td { text-align: left; vertical-align: top; }
+.transactions .amount { text-align: right; font-weight: 600; }
+.transaction-pages { display: flex; justify-content: center; gap: 1rem; margin-top: 1rem; }
+.transactions td:nth-child(4), .transactions td:nth-child(5) {
+    white-space: normal;
+    min-width: 8rem;
+    max-width: 20rem;
+}
 .payroll form, .payroll dl { max-width: 35rem; }
 .payroll details { margin-top: .75rem; }
 .payroll [role="alert"] { color: #922b23; }
 .payroll dl > div { display: flex; justify-content: space-between; gap: 1rem; }
 .payroll dd { margin: 0 0 .5rem; text-align: right; font-variant-numeric: tabular-nums; }
+.activity { max-width: 64rem; }
+.activity ol { padding: 0; list-style: none; }
+.activity li {
+    display: grid;
+    grid-template-columns: 9rem 1.5fr 1fr 1.5fr;
+    gap: 1rem;
+    padding: .9rem 0;
+    border-top: 1px solid #dce6e0;
+}
+.activity time { font-variant-numeric: tabular-nums; }
+.activity time, .activity small { display: block; color: #48635a; font-size: .9rem; }
+.activity nav { display: flex; justify-content: center; flex-wrap: wrap; gap: .75rem; }
+:target { scroll-margin-top: 1rem; }
+article:target, p:target { outline: 2px solid #2875ab; outline-offset: .35rem; }
+@media (max-width: 48rem) {
+    .activity li { grid-template-columns: 1fr; gap: .25rem; }
+}
