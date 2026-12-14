@@ -1,0 +1,80 @@
+{% extends "accounts/base.html" %}
+{% block title %}Vehicle profit and loss{% endblock %}
+{% block main_attributes %} class="vehicle-report"{% endblock %}
+{% block content %}
+    <a href="{% url 'staff_home' %}">Back to workspace</a>
+    <h1>Vehicle profit and loss</h1>
+    <form method="get">
+        {{ form.as_div }}
+        <button>View report</button>
+        <button name="download" value="csv">Download CSV</button>
+    </form>
+    {% if start %}
+        <h2>{{ start }} – {{ end }}</h2>
+        <p>Operating profit (before payroll) equals recorded income less road, fuel and garage expenses. Company overhead is excluded.</p>
+        {% for result in results %}
+            <section>
+                <h3>{{ result.vehicle.vehicle_code }}{% if result.vehicle.is_archived %} (archived){% endif %}</h3>
+                {% if result.pending_income %}
+                    <p role="status">Income pending for {{ result.pending_income }} recorded day{{ result.pending_income|pluralize }}. Totals include expenses for those days.</p>
+                {% endif %}
+                {% if result.totals %}
+                    <div class="report-table" tabindex="0" role="region" aria-label="Totals for {{ result.vehicle.vehicle_code }}">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Currency</th><th>Income</th><th>Road</th><th>Fuel</th><th>Garage</th>
+                                    <th>Total expenses</th><th>Operating profit</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for currency, amounts in result.totals.items %}
+                                    <tr>
+                                        <th scope="row">{{ currency }}</th>
+                                        <td>{{ amounts.income|floatformat:2 }}</td>
+                                        {% include "operations/profit_cells.html" %}
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% endif %}
+                <p>Recorded distance {% if result.distance != None %}{{ result.distance|floatformat:2 }} km{% else %}pending{% endif %}</p>
+                <details>
+                    <summary>Daily breakdown ({{ result.days|length }} day{{ result.days|length|pluralize }})</summary>
+                    <div class="report-table" tabindex="0" role="region" aria-label="Daily entries for {{ result.vehicle.vehicle_code }}">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Date</th><th>Currency</th><th>Income</th><th>Road</th><th>Fuel</th>
+                                    <th>Garage</th><th>Total expenses</th><th>Operating profit</th><th>Distance (km)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for date, day in result.days %}
+                                    {% for currency, amounts in day.amounts.items %}
+                                        <tr>
+                                            <th scope="row">{{ date|date:"Y-m-d" }}</th>
+                                            <td>{{ currency }}</td>
+                                            <td>{% if day.income_status == "Recorded" %}{{ amounts.income|floatformat:2 }}{% else %}{{ day.income_status }}{% endif %}</td>
+                                            {% include "operations/profit_cells.html" %}
+                                            <td>{% if forloop.first %}{% include "operations/distance_cell.html" %}{% endif %}</td>
+                                        </tr>
+                                    {% empty %}
+                                        <tr>
+                                            <th scope="row">{{ date|date:"Y-m-d" }}</th>
+                                            <td colspan="7">Income pending</td>
+                                            <td>{% include "operations/distance_cell.html" %}</td>
+                                        </tr>
+                                    {% endfor %}
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </details>
+            </section>
+        {% empty %}
+            <p>No vehicle entries for the selected dates.</p>
+        {% endfor %}
+    {% endif %}
+{% endblock %}

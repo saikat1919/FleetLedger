@@ -1,32 +1,136 @@
 {% extends "accounts/base.html" %}
+{% load static %}
+{% block title %}Fleet overview{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'accounts/dashboard.css' %}">{% endblock %}
+{% block header %}
+    <aside class="sidebar">
+        <a class="brand" href="{% url 'staff_home' %}"><span aria-hidden="true"></span>FleetLedger</a>
+        <input type="checkbox" id="menu-toggle" aria-controls="workspace-menu">
+        <label for="menu-toggle">Menu</label>
+        <nav id="workspace-menu" aria-label="Staff workspace">
+            <a href="{% url 'staff_home' %}" aria-current="page">Overview</a>
+            <h2>Daily operations</h2>
+            <a href="{% url 'operations:income' %}?date={{ day|date:'Y-m-d' }}">Daily vehicle income</a>
+            <a href="{% url 'expenses:list' %}?date={{ day|date:'Y-m-d' }}">Vehicle expenses</a>
+            <a href="{% url 'mileage:list' %}?date={{ day|date:'Y-m-d' }}">Daily vehicle mileage</a>
+            <a href="{% url 'employees:attendance' %}{% if user.role == 'company_admin' %}?date={{ day|date:'Y-m-d' }}{% endif %}">Daily attendance</a>
+            <h2>Reports</h2>
+            <a href="{% url 'vehicle_report' %}?start_date={{ day|date:'Y-m-d' }}&amp;end_date={{ day|date:'Y-m-d' }}{% if selected %}&amp;vehicle={{ selected.pk }}{% endif %}">Vehicle profit and loss</a>
+            {% if user.role == "company_admin" %}
+                <a href="{% url 'company_report' %}?month={{ day|date:'Y-m' }}">Company profit and loss</a>
+                <a href="{% url 'employees:payroll' %}?month={{ day|date:'Y-m' }}">Monthly payroll preview</a>
+                <h2>Administration</h2>
+                <a href="{% url 'vehicles:list' %}">Vehicle register</a>
+                <a href="{% url 'employees:list' %}">Employee register</a>
+                <a href="{% url 'employees:calendar' %}">Company working calendar</a>
+                <a href="{% url 'employees:leave' %}">Employee leave</a>
+                <a href="{% url 'manage_managers' %}">Manage manager accounts</a>
+            {% endif %}
+            <div class="account">
+                <strong>{{ user.username }}</strong>
+                <span>{{ user.get_role_display }}</span>
+                <a href="{% url 'staff_password_change' %}">Change password</a>
+                <form action="{% url 'staff_logout' %}" method="post">
+                    {% csrf_token %}
+                    <button>Sign out</button>
+                </form>
+            </div>
+        </nav>
+    </aside>
+{% endblock %}
+{% block main_attributes %} class="workspace"{% endblock %}
 {% block content %}
-    <h1>{{ user.company.name }}</h1>
-    <dl>
-        <dt>Signed in as</dt><dd>{{ user.username }}</dd>
-        <dt>Role</dt><dd>{{ user.get_role_display }}</dd>
-    </dl>
-    <p><a href="{% url 'operations:income' %}">Daily vehicle income</a></p>
-    <p><a href="{% url 'expenses:list' %}">Vehicle expenses</a></p>
-    {% if missing_income %}
-        <p>Today's income is pending for {{ missing_income }} vehicle{{ missing_income|pluralize }}.</p>
+    <div class="heading">
+        <div>
+            <p>{{ user.company.name }}</p>
+            <h1>Fleet overview</h1>
+        </div>
+        <form class="filters" method="get">
+            <div>{{ date_form.date.label_tag }}{{ date_form.date }}</div>
+            <div>{{ vehicle_form.vehicle.label_tag }}{{ vehicle_form.vehicle }}</div>
+            <button>Apply</button>
+            {% if selected or day != today %}<a href="{% url 'staff_home' %}">Reset</a>{% endif %}
+        </form>
+    </div>
+    {% if date_form.errors or vehicle_form.errors %}
+        {{ date_form.date.errors }}
+        {{ vehicle_form.vehicle.errors }}
+        <a href="{% url 'staff_home' %}">Show today’s vehicles</a>
+    {% else %}
+        <div class="day-heading">
+            <h2>{% if day == today %}Today · {% endif %}{{ day|date:"l, j F Y" }}</h2>
+            <span>{{ user.company.time_zone }}{% if closed %} · Finalized month{% endif %}</span>
+        </div>
+        <dl class="metrics">
+            <div>
+                <dt>Vehicle income</dt>
+                {% for currency, total in totals.items %}<dd>{{ total.income|floatformat:"2g" }} <small>{{ currency }}</small></dd>{% endfor %}
+            </div>
+            <div>
+                <dt>Vehicle expenses</dt>
+                {% for currency, total in totals.items %}<dd>{{ total.expenses|floatformat:"2g" }} <small>{{ currency }}</small></dd>{% endfor %}
+            </div>
+            <div class="profit">
+                <dt>Operating profit</dt>
+                {% for currency, total in totals.items %}<dd>{{ total.profit|floatformat:"2g" }} <small>{{ currency }}</small></dd>{% endfor %}
+                <span>Before payroll</span>
+            </div>
+            <div>
+                <dt>Recorded distance</dt>
+                <dd>{{ distance|floatformat:"2g" }} <small>km</small></dd>
+            </div>
+        </dl>
+        <div class="panels">
+            <section class="fleet panel">
+                <h2>{% if user.role == "manager" %}Assigned vehicles{% else %}Vehicle activity{% endif %} <span>{{ rows|length }}</span></h2>
+                {% if rows %}
+                    <table>
+                        <thead>
+                            <tr><th>Vehicle</th><th>Income</th><th>Expenses</th><th>Distance</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for row in rows %}
+                                {% include "accounts/vehicle_row.html" %}
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% elif user.role == "manager" %}
+                    <p>No assigned vehicles for this date.</p>
+                {% else %}
+                    <p>No vehicles for this date. <a href="{% url 'vehicles:list' %}">Open vehicle register</a></p>
+                {% endif %}
+            </section>
+            <div class="side-panels">
+                {% if active %}
+                    <section class="panel progress">
+                        <h2>Entry progress</h2>
+                        <div><strong>Income</strong><span>{{ income_count }} / {{ active }}</span></div>
+                        <progress aria-label="Income entries" value="{{ income_count }}" max="{{ active }}"></progress>
+                        {% if missing_income %}
+                            <a href="{% url 'operations:income' %}?date={{ day|date:'Y-m-d' }}">Vehicle income is pending for {{ missing_income }} vehicle{{ missing_income|pluralize }}.</a>
+                        {% endif %}
+                        <div><strong>Mileage</strong><span>{{ mileage_count }} / {{ active }}</span></div>
+                        <progress aria-label="Mileage entries" value="{{ mileage_count }}" max="{{ active }}"></progress>
+                        {% if missing_mileage %}
+                            <a href="{% url 'mileage:list' %}?date={{ day|date:'Y-m-d' }}">Daily mileage is pending for {{ missing_mileage }} vehicle{{ missing_mileage|pluralize }}.</a>
+                        {% endif %}
+                        {% if not missing_income and not missing_mileage %}<p>All daily entries complete.</p>{% endif %}
+                    </section>
+                {% endif %}
+                {% if company_view %}
+                    <section class="panel company">
+                        <h2>Daily company totals</h2>
+                        {% for currency, total in totals.items %}
+                            <dl>
+                                <div><dt>Company income</dt><dd>{{ total.company_income|floatformat:"2g" }} {{ currency }}</dd></div>
+                                <div><dt>Overhead</dt><dd>{{ total.overhead|floatformat:"2g" }} {{ currency }}</dd></div>
+                                <div><dt>Profit before payroll{% if not closed %} (provisional){% endif %}</dt><dd>{{ total.before_payroll|floatformat:"2g" }} {{ currency }}</dd></div>
+                            </dl>
+                        {% endfor %}
+                        <a href="{% url 'company_report' %}?month={{ day|date:'Y-m' }}">View monthly report →</a>
+                    </section>
+                {% endif %}
+            </div>
+        </div>
     {% endif %}
-    {% if user.role == "company_admin" %}
-        <p><a href="{% url 'vehicles:list' %}">Vehicle register</a></p>
-        <p><a href="{% url 'employees:list' %}">Employee register</a></p>
-        <p><a href="{% url 'manage_managers' %}">Manage manager accounts</a></p>
-    {% elif user.role == "manager" %}
-        <h2>Assigned vehicles</h2>
-        <ul>
-            {% for vehicle in vehicles %}
-                <li>{{ vehicle.vehicle_code }} · {{ vehicle.registration_number }}</li>
-            {% empty %}
-                <li>No vehicles currently assigned.</li>
-            {% endfor %}
-        </ul>
-    {% endif %}
-    <p><a href="{% url 'staff_password_change' %}">Change password</a></p>
-    <form action="{% url 'staff_logout' %}" method="post">
-        {% csrf_token %}
-        <button type="submit">Sign out</button>
-    </form>
 {% endblock %}

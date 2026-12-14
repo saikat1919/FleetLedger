@@ -1,7 +1,73 @@
+from calendar import day_name
+from decimal import Decimal
+from uuid import uuid4
+
 from django import forms
 
 from accounts.models import User, UserRole
-from .models import Employee, PayPlan, company_today
+from .models import CompanyHoliday, Employee, Leave, PayPlan, company_today
+
+
+class WeeklyScheduleForm(forms.Form):
+    working_days = forms.TypedMultipleChoiceField(
+        choices=list(enumerate(day_name)), coerce=int, widget=forms.CheckboxSelectMultiple,
+    )
+
+
+class CompanyHolidayForm(forms.ModelForm):
+    class Meta:
+        model = CompanyHoliday
+        fields = ["date", "name"]
+        widgets = {"date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")}
+
+
+class LeaveForm(forms.ModelForm):
+    class Meta:
+        model = Leave
+        fields = ["employee", "leave_type", "start_date", "end_date"]
+        widgets = {
+            "start_date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+            "end_date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+        }
+
+    def __init__(self, *args, company, today, previous=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.today = today
+        employees = company.employees.filter(deactivation_date__isnull=True).order_by("name", "employee_code")
+        if self.is_bound:
+            employees = employees.select_for_update()
+        self.fields["employee"].queryset = employees
+        if previous:
+            self.fields["employee"].disabled = True
+            for field in self.Meta.fields:
+                self.initial[field] = getattr(previous, field)
+        else:
+            self.initial["start_date"] = today
+            self.initial["end_date"] = today
+
+    def clean(self):
+        data = super().clean()
+        start = data.get("start_date")
+        end = data.get("end_date")
+        if start and start < self.today:
+            self.add_error("start_date", "Leave can start today or later.")
+        if start and end and end < start:
+            self.add_error("end_date", "The end date must be on or after the start date.")
+        return data
+
+
+class PayrollMonthForm(forms.Form):
+    month = forms.DateField(
+        input_formats=["%Y-%m"],
+        widget=forms.DateInput(attrs={"type": "month"}, format="%Y-%m"),
+    )
+
+
+class PayrollAdjustmentForm(forms.Form):
+    kind = forms.ChoiceField(label="Adjustment", choices=[("bonus", "Bonus (+)"), ("deduction", "Deduction (−)")])
+    amount = forms.DecimalField(min_value=Decimal("0.01"), max_digits=14, decimal_places=2)
+    reason = forms.CharField(max_length=250)
+    submission_id = forms.UUIDField(widget=forms.HiddenInput, initial=uuid4)
 
 
 class PayPlanForm(forms.Form):

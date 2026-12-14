@@ -3,12 +3,18 @@ from django.urls import include, path
 
 from accounts.admin import platform_admin
 from accounts import views
+from operations import company_finance, reports
 
 urlpatterns = [
     path("", views.staff_home, name="staff_home"),
     path("vehicles/", include("vehicles.urls")),
     path("income/", include("operations.urls")),
     path("expenses/", include("operations.expense_urls")),
+    path("mileage/", include("operations.mileage_urls")),
+    path("reports/vehicles/", reports.vehicle_report, name="vehicle_report"),
+    path("reports/company/", company_finance.report, name="company_report"),
+    path("company/transactions/add/", company_finance.entry, name="company_transaction_add"),
+    path("company/transactions/<int:pk>/", company_finance.entry, name="company_transaction_edit"),
     path("employees/", include("employees.urls")),
     path("managers/", views.manage_managers, name="manage_managers"),
     path("managers/<int:manager_id>/reset-password/", views.reset_manager_password, name="reset_manager_password"),

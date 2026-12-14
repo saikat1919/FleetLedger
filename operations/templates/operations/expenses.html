@@ -9,7 +9,7 @@
         <h2>{{ day }}</h2>
         {% if closed %}<p>This month is finalized.</p>{% endif %}
         {% for vehicle in vehicles %}
-            <section>
+            <section id="vehicle-{{ vehicle.pk }}">
                 <h3>{{ vehicle.vehicle_code }}</h3>
                 <ul>
                 {% for expense in vehicle.day_expenses %}

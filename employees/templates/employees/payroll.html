@@ -1,0 +1,182 @@
+{% extends "accounts/base.html" %}
+{% load tz %}
+{% block title %}Monthly payroll{% endblock %}
+{% block main_attributes %} class="vehicle-report payroll"{% endblock %}
+{% block content %}
+    <a href="{% url 'staff_home' %}">Back to workspace</a>
+    <h1>Monthly payroll{% if not run %} preview{% endif %}</h1>
+    <form method="get">
+        {{ form.as_div }}
+        <button>View payroll</button>
+    </form>
+    {% if history %}
+        <details>
+            <summary>Finalized months</summary>
+            <ul>
+                {% for month in history %}
+                    <li><a href="?month={{ month|date:'Y-m' }}">{{ month|date:"F Y" }}</a></li>
+                {% endfor %}
+            </ul>
+        </details>
+    {% endif %}
+    {% if start %}
+        <h2>{{ start|date:"F Y" }}</h2>
+        <p><a href="{% url 'company_report' %}?month={{ start|date:'Y-m' }}">Company profit and loss</a></p>
+        {% if run %}
+            {% timezone user.company.time_zone %}
+                <p>Finalized by {{ run.finalized_by.username }} on {{ run.finalized_at|date:"Y-m-d H:i:s T" }}. This month is permanently locked.</p>
+            {% endtimezone %}
+        {% else %}
+            <p>Estimated earnings through {{ through }}, including manual adjustments.</p>
+        {% endif %}
+        <p>{{ working_days }} scheduled working day{{ working_days|pluralize }} in the full month.</p>
+        {% if missing_calendar %}
+            <p role="status">The calendar covers only part of this month or is missing. Fixed pay uses scheduled days only.
+                <a href="{% url 'employees:calendar' %}">Review working calendar</a>
+            </p>
+        {% endif %}
+        {% if incomplete %}
+            <p role="status">The estimate excludes employees whose pay needs review.</p>
+        {% endif %}
+        {% if handovers %}
+            <h3>Review same-day handovers</h3>
+            <p>Each vehicle’s daily earnings use the last assigned employee’s pay plan for that role.</p>
+            <ul>
+                {% for handover in handovers %}<li>{{ handover }}</li>{% endfor %}
+            </ul>
+        {% endif %}
+        {% for currency, total in totals.items %}
+            <p><strong>{% if run %}Finalized{% else %}Estimated{% endif %} payroll · {{ total|floatformat:2 }} {{ currency }}</strong></p>
+        {% endfor %}
+        {% for line in lines %}
+            <section id="employee-{{ line.employee.pk }}">
+                {% if run %}
+                    <h3>{{ line.employee_label }} · {{ line.get_role_display }}</h3>
+                {% else %}
+                    <h3>{{ line.employee }} · {{ line.employee.get_role_display }}</h3>
+                {% endif %}
+                {% if run or line.plan %}
+                    {% with plan=line.plan|default:line %}
+                    <p>{{ plan.get_pay_type_display }} · {{ plan.currency }}
+                        {% if plan.monthly_salary %} · {{ plan.monthly_salary }} monthly{% endif %}
+                        {% if plan.commission_percent %} · {{ plan.commission_percent }}% commission{% endif %}
+                    </p>
+                    <dl>
+                        <div><dt>Payable working days</dt><dd>{{ line.payable_days }}</dd></div>
+                        <div><dt>Prorated salary</dt><dd>{% if line.fixed == None %}Needs working calendar{% else %}{{ line.fixed|floatformat:2 }}{% endif %}</dd></div>
+                        {% if plan.commission_percent %}
+                            <div><dt>Commission days</dt><dd>{{ line.commission_days }}</dd></div>
+                            <div><dt>Commission</dt><dd>{% if line.commission == None %}Review currency{% else %}{{ line.commission|floatformat:2 }}{% endif %}</dd></div>
+                        {% endif %}
+                        <div>
+                            <dt>Adjustments</dt>
+                            <dd>{% if line.currency_conflict %}Review currency{% else %}{{ line.adjustment_total|floatformat:2 }}{% endif %}</dd>
+                        </div>
+                        <div><dt>{% if run %}Final pay{% else %}Estimated pay{% endif %}</dt><dd><strong>{% if line.payable == None %}Needs review{% else %}{{ line.payable|floatformat:2 }} {{ plan.currency }}{% endif %}</strong></dd></div>
+                    </dl>
+                    {% endwith %}
+                    {% for warning in line.warnings %}<p role="status">{{ warning }}</p>{% endfor %}
+                {% else %}
+                    <p>Missing pay plan. <a href="{% url 'employees:compensation' line.employee.pk %}">Review compensation</a></p>
+                {% endif %}
+                {% if run %}
+                    {% if line.payment %}
+                        {% timezone user.company.time_zone %}
+                            <p><strong>Paid in full</strong> · {{ line.payment.paid_by.username }} · {{ line.payment.paid_at|date:"Y-m-d H:i:s T" }}</p>
+                        {% endtimezone %}
+                    {% elif line.payable > 0 %}
+                        <details>
+                            <summary>Unpaid · Record payment</summary>
+                            <form method="post" action="{% url 'employees:mark_paid' line.pk %}">
+                                {% csrf_token %}
+                                <label><input type="checkbox" name="confirm" value="yes" required>
+                                    I confirm that {{ line.employee_label }} received {{ line.payable|floatformat:2 }} {{ line.currency }} in full.
+                                </label>
+                                <button>Mark paid</button>
+                            </form>
+                        </details>
+                    {% else %}
+                        <p>No payment due</p>
+                    {% endif %}
+                {% endif %}
+                {% if line.shortfall %}
+                    <p role="alert">Deductions exceed earnings by {{ line.shortfall|floatformat:2 }} {{ line.plan.currency }}. Review the adjustments and earnings for this month.</p>
+                {% endif %}
+                {% if line.adjustment_form %}
+                    <details {% if line.adjustment_form.errors %}open{% endif %}>
+                        <summary>Add adjustment</summary>
+                        <p>Enter a positive amount in {{ line.plan.currency }}. To correct an earlier entry, add the opposite adjustment and explain why.</p>
+                        <form method="post" action="{% url 'employees:payroll' %}#employee-{{ line.employee.pk }}">
+                            {% csrf_token %}
+                            <input type="hidden" name="employee" value="{{ line.employee.pk }}">
+                            <input type="hidden" name="month" value="{{ start|date:'Y-m' }}">
+                            {{ line.adjustment_form.as_div }}
+                            <button>Save adjustment</button>
+                        </form>
+                    </details>
+                {% endif %}
+                {% if line.employee.month_adjustments %}
+                    <details>
+                        <summary>Adjustment history ({{ line.employee.month_adjustments|length }})</summary>
+                        {% timezone user.company.time_zone %}
+                            {% for item in line.employee.month_adjustments %}
+                                <p>
+                                    <strong>{% if item.amount > 0 %}+{% endif %}{{ item.amount|floatformat:2 }} {{ item.currency }}</strong>
+                                    · {{ item.reason }}<br>
+                                    {{ item.created_by.username }} · {{ item.created_at|date:"Y-m-d H:i:s T" }}
+                                </p>
+                            {% endfor %}
+                        {% endtimezone %}
+                    </details>
+                {% endif %}
+                <details>
+                    <summary>Attendance and earnings</summary>
+                    <dl>
+                        {% for status, count in line.counts.items %}
+                            <div><dt>{{ status }}</dt><dd>{{ count }}</dd></div>
+                        {% empty %}
+                            <p>No attendance for this period.</p>
+                        {% endfor %}
+                    </dl>
+                    {% if line.details %}
+                        <p>Commission base deducts road expenses{% if line.role|default:line.employee.role == "driver" %} and fuel{% endif %} from each vehicle’s daily income, with a minimum of zero.</p>
+                        <div class="report-table" tabindex="0" role="region" aria-label="Commission for {{ line.employee_label|default:line.employee }}">
+                            <table>
+                                <thead><tr><th>Date</th><th>Vehicle</th><th>Base</th><th>Commission</th></tr></thead>
+                                <tbody>
+                                    {% for row in line.details %}
+                                        <tr>
+                                            <th scope="row">{{ row.day }}</th>
+                                            <td>{{ row.vehicle }}</td>
+                                            <td>{{ row.base|floatformat:2 }}</td>
+                                            <td>{{ row.commission|floatformat:2 }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% endif %}
+                </details>
+            </section>
+        {% empty %}
+            <p>No employees were active during this period.</p>
+        {% endfor %}
+        {% if version %}
+            <section>
+                <h3>Finalize {{ start|date:"F Y" }}</h3>
+                <p>This permanently locks payroll, attendance, vehicle entries and company transactions for this month.</p>
+                <form method="post" action="{% url 'employees:finalize_payroll' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="month" value="{{ start|date:'Y-m' }}">
+                    <input type="hidden" name="version" value="{{ version }}">
+                    <label><input type="checkbox" name="confirm" value="yes" required>
+                        I reviewed all {{ lines|length }} employee record{{ lines|length|pluralize }} and confirm the totals.
+                    </label>
+                    <button>Finalize and lock month</button>
+                </form>
+            </section>
+        {% elif not run and not completed %}
+            <p>Finalization opens on the first day of the next month in {{ user.company.time_zone }}.</p>
+        {% endif %}
+    {% endif %}
+{% endblock %}

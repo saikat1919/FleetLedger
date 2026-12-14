@@ -1,0 +1,73 @@
+{% extends "accounts/base.html" %}
+{% load tz %}
+{% block title %}Daily vehicle mileage{% endblock %}
+{% block content %}
+    <a href="{% url 'staff_home' %}">Back to workspace</a>
+    <h1>Daily vehicle mileage</h1>
+    <form method="get">
+        {{ date_form.as_p }}
+        <button>View day</button>
+    </form>
+    {% if day %}
+        <h2>{{ day }}</h2>
+        {% if closed %}<p>This month is finalized.</p>{% endif %}
+        {% if rows %}<p>Total recorded distance {{ total|floatformat:2 }} km</p>{% endif %}
+        {% for row in rows %}
+            <section id="vehicle-{{ row.vehicle.pk }}">
+                <h3>{{ row.vehicle.vehicle_code }}</h3>
+                {% if row.entry %}
+                    {% if row.entry.closing_odometer == None %}
+                        <p>No Movement</p>
+                    {% else %}
+                        <p>Closing odometer {{ row.entry.closing_odometer }} km</p>
+                    {% endif %}
+                    <p>Daily distance {{ row.distance|floatformat:2 }} km</p>
+                {% else %}
+                    <p>Pending</p>
+                {% endif %}
+                {% if not closed %}
+                    {% if not row.entry or user.role == "company_admin" %}
+                        <form method="post" action="{% url 'mileage:save' row.vehicle.pk %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="date" value="{{ day|date:'Y-m-d' }}">
+                            <p>Previous odometer {{ row.baseline|floatformat:2 }} km</p>
+                            <label>Entry type
+                                <select name="status">
+                                    <option value="reading">Closing odometer</option>
+                                    <option value="none" {% if row.entry and row.entry.closing_odometer == None %}selected{% endif %}>No Movement</option>
+                                </select>
+                            </label>
+                            <p><label>Closing odometer (km)
+                                <input name="closing_odometer" type="number" min="0" step="0.01" value="{{ row.entry.closing_odometer|default_if_none:'' }}">
+                            </label></p>
+                            {% if row.entry %}
+                                <input type="hidden" name="version" value="{{ row.entry.pk }}-{{ row.entry.revision }}">
+                                <p><label>Reason for change <input name="reason" maxlength="250" required></label></p>
+                                <button name="action" value="correct">Save correction</button>
+                                <button name="action" value="remove">Remove entry</button>
+                            {% else %}
+                                <button name="action" value="add">Submit mileage</button>
+                            {% endif %}
+                        </form>
+                    {% endif %}
+                {% endif %}
+            </section>
+        {% empty %}
+            <p>No eligible vehicles for this date.</p>
+        {% endfor %}
+        {% if changes %}
+            <h2>Change history</h2>
+            {% timezone user.company.time_zone %}
+                {% for change in changes %}
+                    <article>
+                        <h3>{{ change.vehicle.vehicle_code }} · {{ change.action|capfirst }}</h3>
+                        <p>{{ change.actor.username }} · {{ change.recorded_at|date:"Y-m-d H:i:s T" }}</p>
+                        {% if change.action != "add" %}<p>Before: {{ change.previous_reading|default_if_none:"No Movement" }}</p>{% endif %}
+                        {% if change.action != "remove" %}<p>After: {{ change.new_reading|default_if_none:"No Movement" }}</p>{% endif %}
+                        {% if change.reason %}<p>{{ change.reason }}</p>{% endif %}
+                    </article>
+                {% endfor %}
+            {% endtimezone %}
+        {% endif %}
+    {% endif %}
+{% endblock %}

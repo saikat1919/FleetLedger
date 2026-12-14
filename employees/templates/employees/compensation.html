@@ -21,7 +21,7 @@
             {% csrf_token %}
             <button type="submit">Cancel scheduled change</button>
         </form>
-    {% elif not employee.deactivation_date %}
+    {% elif not employee.deactivation_date or not current %}
         <h2>{% if current %}Schedule a change{% else %}Set initial terms{% endif %}</h2>
         <p>Effective from {{ effective_from }}. Enter salary in {{ employee.company.currency }}.</p>
         <form method="post" action="{% url 'employees:save_pay_plan' employee.pk %}">

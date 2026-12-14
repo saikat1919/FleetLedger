@@ -1,0 +1,48 @@
+{% extends "accounts/base.html" %}
+{% block title %}Company working calendar{% endblock %}
+{% block content %}
+    <a href="{% url 'staff_home' %}">Back to workspace</a>
+    <h1>Company working calendar</h1>
+    <form method="get">
+        {{ date_form.as_p }}
+        <button>Check date</button>
+    </form>
+    {% if status %}<p>{{ date_form.cleaned_data.date }} · {{ status }}</p>{% endif %}
+
+    <h2>Weekly working days</h2>
+    <form method="post">
+        {% csrf_token %}
+        {{ weekly_form.as_p }}
+        <p>These working days apply from {{ effective }} ({{ user.company.time_zone }}).</p>
+        <input type="hidden" name="effective_from" value="{{ effective|date:'Y-m-d' }}">
+        <button name="action" value="schedule">Save working days</button>
+    </form>
+    {% if schedules %}
+        <h3>Weekly schedules</h3>
+        <ul>{% for schedule in schedules %}
+            <li>From {{ schedule.effective_from }} · {{ schedule.weekday_names }}</li>
+        {% endfor %}</ul>
+    {% endif %}
+
+    <h2>Company holidays</h2>
+    <form method="post">
+        {% csrf_token %}
+        {{ holiday_form.as_p }}
+        <button name="action" value="holiday">Add holiday</button>
+    </form>
+    <ul>
+        {% for holiday in holidays %}
+            <li>
+                {{ holiday.date }} · {{ holiday.name }}
+                {% if holiday.date >= today %}
+                    <form method="post" action="{% url 'employees:remove_holiday' holiday.pk %}">
+                        {% csrf_token %}
+                        <button>Remove holiday</button>
+                    </form>
+                {% endif %}
+            </li>
+        {% empty %}
+            <li>No company holidays recorded.</li>
+        {% endfor %}
+    </ul>
+{% endblock %}

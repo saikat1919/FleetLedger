@@ -1,0 +1,90 @@
+{% extends "accounts/base.html" %}
+{% load tz %}
+{% block title %}Company profit and loss{% endblock %}
+{% block main_attributes %} class="vehicle-report payroll"{% endblock %}
+{% block content %}
+    <a href="{% url 'staff_home' %}">Back to workspace</a>
+    <h1>Company profit and loss</h1>
+    <form method="get">
+        {{ form.as_div }}
+        <button>View month</button>
+    </form>
+    {% if start %}
+        <h2>{{ start|date:"F Y" }} · {{ user.company.name }}</h2>
+        <p>Recorded through {{ end }} · <a href="?month={{ start|date:'Y-m' }}&amp;download=summary">Download summary CSV</a></p>
+        {% if pending_income %}
+            <p role="status">Income is pending for {{ pending_income }} recorded vehicle day{{ pending_income|pluralize }}. Totals include recorded expenses.</p>
+        {% endif %}
+        {% if closed and not run %}
+            <p role="alert">This month is locked. Net profit is unavailable because the payroll archive is missing.</p>
+        {% endif %}
+        {% for currency, amounts in totals.items %}
+            <section>
+                <h3>{{ currency }}</h3>
+                <dl>
+                    <div><dt>Vehicle income</dt><dd>{{ amounts.income|floatformat:2 }}</dd></div>
+                    <div><dt>Road expenses</dt><dd>{{ amounts.road|floatformat:2 }}</dd></div>
+                    <div><dt>Fuel expenses</dt><dd>{{ amounts.fuel|floatformat:2 }}</dd></div>
+                    <div><dt>Garage expenses</dt><dd>{{ amounts.garage|floatformat:2 }}</dd></div>
+                    <div><dt>Vehicle operating profit</dt><dd><strong>{{ amounts.profit|floatformat:2 }}</strong></dd></div>
+                    <div><dt>Company income</dt><dd>{{ amounts.company_income|floatformat:2 }}</dd></div>
+                    <div><dt>Overhead expenses</dt><dd>{{ amounts.overhead|floatformat:2 }}</dd></div>
+                    <div>
+                        <dt>Profit before payroll{% if not closed %} (provisional){% endif %}</dt>
+                        <dd><strong>{{ amounts.before_payroll|floatformat:2 }}</strong></dd>
+                    </div>
+                    {% if run %}
+                        <div><dt>Finalized payroll</dt><dd>{{ amounts.payroll|floatformat:2 }}</dd></div>
+                        <div><dt>Company net profit</dt><dd><strong>{{ amounts.net_profit|floatformat:2 }} {{ currency }}</strong></dd></div>
+                    {% endif %}
+                </dl>
+            </section>
+        {% endfor %}
+        {% if estimate %}
+            {% for currency, total in estimate.totals.items %}
+                <p>Estimated payroll · {{ total|floatformat:2 }} {{ currency }}</p>
+            {% endfor %}
+            {% if estimate.incomplete %}<p>Some employees need payroll review and are excluded from the estimate.</p>{% endif %}
+        {% endif %}
+        <p><a href="{% url 'employees:payroll' %}?month={{ start|date:'Y-m' }}">View payroll and attendance</a></p>
+        <details>
+            <summary>Vehicle breakdown</summary>
+            {% for result in results %}
+                <p>
+                    <a href="{% url 'vehicle_report' %}?start_date={{ start|date:'Y-m-d' }}&amp;end_date={{ end|date:'Y-m-d' }}&amp;vehicle={{ result.vehicle.pk }}">{{ result.vehicle }}</a>
+                    {% if result.vehicle.is_archived %}(archived){% endif %}
+                    {% for currency, amounts in result.totals.items %}
+                        · Operating profit {{ amounts.profit|floatformat:2 }} {{ currency }}
+                    {% empty %} · Mileage only{% endfor %}
+                </p>
+            {% empty %}
+                <p>No vehicle entries this month.</p>
+            {% endfor %}
+        </details>
+        <section>
+            <h2>Company transactions</h2>
+            {% if closed %}
+                <p>This month is finalized.</p>
+            {% else %}
+                <p><a href="{% url 'company_transaction_add' %}?date={{ end|date:'Y-m-d' }}">Add company income or overhead</a></p>
+            {% endif %}
+            <p><a href="?month={{ start|date:'Y-m' }}&amp;download=transactions">Download active transactions CSV</a></p>
+            {% timezone user.company.time_zone %}
+                {% for item in entries %}
+                    <article>
+                        <h3>{{ item.date }} · {{ item.get_kind_display }} · {{ item.amount|floatformat:2 }} {{ item.currency }}</h3>
+                        <p>{{ item.details }}</p>
+                        <p>Recorded by {{ item.created_by.username }} on {{ item.created_at|date:"Y-m-d H:i T" }}</p>
+                        {% if item.removed_at %}
+                            <p><strong>{% if item.replacement %}Replaced{% else %}Removed{% endif %}</strong> by {{ item.removed_by.username }} on {{ item.removed_at|date:"Y-m-d H:i T" }} · {{ item.reason }}</p>
+                        {% elif not closed %}
+                            <p><a href="{% url 'company_transaction_edit' item.pk %}">Correct or remove</a></p>
+                        {% endif %}
+                    </article>
+                {% empty %}
+                    <p>No company transactions this month.</p>
+                {% endfor %}
+            {% endtimezone %}
+        </section>
+    {% endif %}
+{% endblock %}

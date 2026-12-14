@@ -18,6 +18,33 @@ class ClosedMonth(models.Model):
         ]
 
 
+class CompanyTransaction(models.Model):
+    class Kind(models.TextChoices):
+        INCOME = "income", "Company income"
+        OVERHEAD = "overhead", "Overhead expense"
+
+    company = models.ForeignKey(Company, on_delete=models.PROTECT, related_name="transactions")
+    date = models.DateField()
+    kind = models.CharField(max_length=10, choices=Kind.choices)
+    details = models.CharField(max_length=250)
+    amount = models.DecimalField(max_digits=14, decimal_places=2)
+    currency = models.CharField(max_length=3)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+    submission_id = models.UUIDField(default=uuid.uuid4, editable=False)
+    removed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, related_name="+")
+    removed_at = models.DateTimeField(null=True)
+    reason = models.CharField(max_length=250, blank=True)
+    replaces = models.OneToOneField("self", on_delete=models.PROTECT, null=True, related_name="replacement")
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["company", "submission_id"], name="unique_company_transaction_submission"),
+            models.CheckConstraint(condition=models.Q(amount__gt=0), name="positive_company_transaction"),
+            models.CheckConstraint(condition=models.Q(kind__in=["income", "overhead"]), name="company_transaction_kind"),
+        ]
+
+
 class DailyIncome(models.Model):
     vehicle = models.ForeignKey(Vehicle, on_delete=models.PROTECT, related_name="daily_incomes")
     date = models.DateField()
@@ -86,3 +113,34 @@ class ExpenseChange(models.Model):
     reason = models.CharField(max_length=250, blank=True)
     before = models.JSONField(null=True)
     after = models.JSONField(null=True)
+
+
+class DailyMileage(models.Model):
+    vehicle = models.ForeignKey(Vehicle, on_delete=models.PROTECT, related_name="daily_mileage")
+    date = models.DateField()
+    # An existing entry without a reading records No Movement.
+    closing_odometer = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    revision = models.PositiveIntegerField(default=1)
+
+    def distance_from(self, baseline):
+        if self.closing_odometer is None:
+            return 0
+        return self.closing_odometer - baseline
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["vehicle", "date"], name="one_mileage_per_vehicle_day"),
+            models.CheckConstraint(condition=models.Q(closing_odometer__gte=0), name="nonnegative_closing_odometer"),
+        ]
+
+
+class MileageChange(models.Model):
+    vehicle = models.ForeignKey(Vehicle, on_delete=models.PROTECT)
+    date = models.DateField()
+    action = models.CharField(max_length=10)
+    previous_reading = models.DecimalField(max_digits=12, decimal_places=2, null=True)
+    new_reading = models.DecimalField(max_digits=12, decimal_places=2, null=True)
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    reason = models.CharField(max_length=250, blank=True)
+    recorded_at = models.DateTimeField(auto_now_add=True)

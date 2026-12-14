@@ -1,0 +1,170 @@
+.sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: 15.5rem;
+    padding: 1.6rem 1rem;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+    color: white;
+    background: #123b34;
+    display: flex;
+    flex-direction: column;
+    font-size: .9rem;
+}
+.sidebar a { color: #e2efea; text-decoration: none; }
+.sidebar :focus-visible { outline-color: #b8eccf; }
+.sidebar .brand {
+    display: flex;
+    align-items: center;
+    gap: .85rem;
+    padding: 0 .8rem;
+    font-size: 1.42rem;
+    font-weight: 750;
+    letter-spacing: -.045em;
+    color: white;
+}
+.brand span {
+    width: 1.6rem;
+    height: 1.35rem;
+    transform: skew(-19deg);
+    border-block: .32rem solid #9ee6bf;
+    background: linear-gradient(#9ee6bf, #9ee6bf) left center / 75% .3rem no-repeat;
+}
+#menu-toggle, .sidebar label { display: none; }
+.sidebar nav {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    margin-top: 1.75rem;
+}
+.sidebar h2 {
+    margin: 1.5rem .8rem .4rem;
+    color: #a3c9bd;
+    text-transform: uppercase;
+    font-size: .69rem;
+    letter-spacing: .12em;
+}
+.sidebar nav > a { padding: .55rem .8rem; border-radius: .45rem; }
+.sidebar nav > a:hover { background: #234e46; }
+.sidebar nav > a[aria-current] { background: #d4f3df; color: #124136; font-weight: 650; }
+.account { margin-top: auto; padding: 1.5rem .8rem 0; font-size: .82rem; }
+.account strong { display: block; border-top: 1px solid #42655e; padding-top: 1rem; font-size: 1rem; }
+.account span { display: block; color: #b6d3c9; margin-bottom: .55rem; }
+.account form { display: inline; }
+.account button { width: auto; background: none; border: 0; padding: .35rem 0 .35rem .7rem; font-size: inherit; }
+.account a:hover, .account button:hover { text-decoration: underline; }
+
+main.workspace {
+    margin: 0 0 0 15.5rem;
+    width: auto;
+    max-width: 100rem;
+    padding: clamp(1.5rem, 3vw, 3.5rem);
+    border: 0;
+    background: none;
+    font-variant-numeric: tabular-nums;
+}
+.heading, .filters, .day-heading, .progress div, .company dl div {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: .75rem;
+}
+.heading { flex-wrap: wrap; align-items: end; }
+.heading p { margin: 0 0 .2rem; color: #467063; font-weight: 600; }
+.heading h1 { margin: 0; letter-spacing: -.045em; font-size: clamp(1.8rem, 3vw, 2.35rem); }
+.filters { align-items: end; flex-wrap: wrap; }
+.filters label { font-size: .8rem; margin-bottom: .25rem; }
+.filters select, .filters input[type="date"], .filters button {
+    width: auto;
+    height: 2.65rem;
+    font-size: .92rem;
+    border: 1px solid #b9cdc4;
+    border-radius: .5rem;
+    background: white;
+    color: inherit;
+    padding: .5rem .75rem;
+}
+.filters select { width: 12rem; }
+.filters button { background: #165b48; color: white; border-color: transparent; padding-inline: 1.35rem; }
+.filters button:hover { background: #114236; }
+.filters a { padding-block: .55rem; font-size: .88rem; }
+.day-heading { margin: 2rem 0 1rem; flex-wrap: wrap; }
+.day-heading h2 { font-size: 1rem; margin: 0; font-weight: 600; }
+.day-heading span, .metrics dt, .fleet small, .progress span { color: #536b64; font-size: .86rem; }
+.metrics, .panels, .side-panels { display: grid; gap: 1rem; margin: 0; }
+.metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.metrics > div, .panel {
+    background: white;
+    border: 1px solid #dbe6e0;
+    border-radius: .9rem;
+    padding: 1.25rem;
+}
+.metrics dd { font-weight: 700; font-size: clamp(1.35rem, 2vw, 2rem); letter-spacing: -.035em; margin: .6rem 0 0; }
+.metrics small { font-size: .8rem; letter-spacing: .02em; font-weight: 550; }
+.metrics .profit { background: #175747; color: white; border-color: #175747; }
+.profit dt, .profit span { color: #cceddc; }
+.profit span { font-size: .78rem; }
+.panels { grid-template-columns: minmax(0, 1fr) minmax(17rem, 29%); align-items: start; margin-top: 1.25rem; }
+.panel h2 { margin: 0; font-size: 1.1rem; letter-spacing: -.025em; }
+.fleet { padding: 0; overflow: hidden; }
+.fleet h2, .fleet p { padding: 1.25rem; margin: 0; }
+.fleet h2 span { font-size: .85rem; color: #386756; background: #e3f2ea; border-radius: 1rem; padding: .15rem .55rem; }
+.fleet table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: .9rem; }
+.fleet th, .fleet td { padding: .95rem .7rem; text-align: right; border-top: 1px solid #e4ece8; }
+.fleet th:first-child { text-align: left; padding-left: 1.25rem; width: 29%; }
+.fleet thead th { background: #f7faf8; font-weight: 600; color: #536b64; padding-block: .7rem; font-size: .8rem; }
+.fleet tr > :last-child { padding-right: 1.25rem; }
+.fleet th small { display: block; font-weight: 400; }
+.fleet a { text-decoration: none; }
+.fleet a:hover { text-decoration: underline; }
+.pending { display: inline-block; color: #82440b; background: #fff1d5; padding: .2rem .55rem; border-radius: 1rem; font-size: .8rem; font-weight: 600; }
+.side-panels { font-size: .88rem; }
+.progress div { margin: 1.05rem 0 .4rem; }
+.progress progress { width: 100%; height: .55rem; border: 0; border-radius: 1rem; overflow: hidden; background: #e5eee9; }
+.progress progress::-webkit-progress-bar { background: #e5eee9; }
+.progress progress::-webkit-progress-value { background: #288361; }
+.progress progress::-moz-progress-bar { background: #288361; }
+.progress a { display: block; color: #8a4a10; margin-top: .35rem; }
+.progress p { margin-bottom: 0; }
+.company dl div { align-items: start; margin: .65rem 0; }
+.company dt { font-weight: 400; }
+.company dd { text-align: right; margin: 0; font-weight: 600; }
+.company dl div:last-child { border-top: 1px solid #dbe6e0; padding-top: .75rem; }
+
+@media (max-width: 80rem) {
+    .panels { grid-template-columns: minmax(0, 1fr); }
+    .side-panels { grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); grid-row: 1; }
+    .metrics > div { padding: 1rem; }
+}
+@media (max-width: 65rem) {
+    .sidebar { position: relative; width: 100%; padding: 1rem; display: block; }
+    .sidebar .brand { padding: 0; width: fit-content; }
+    .sidebar label { display: block; position: absolute; top: .9rem; right: 1rem; padding: .45rem .85rem; border: 1px solid #71978c; border-radius: .5rem; cursor: pointer; }
+    #menu-toggle { display: block; position: absolute; width: 1px; height: 1px; opacity: 0; }
+    #menu-toggle:focus-visible + label { outline: 3px solid #b8eccf; }
+    #menu-toggle:not(:checked) ~ nav { display: none; }
+    main.workspace { margin: 0 auto; }
+}
+@media (max-width: 46rem) {
+    main.workspace { padding: 1rem; }
+    .filters { justify-content: start; width: 100%; }
+    .filters div { flex: 1 1 9rem; min-width: 0; }
+    .filters input[type="date"], .filters select { width: 100%; min-width: 0; }
+    .day-heading { margin-top: 1.25rem; gap: .25rem; }
+    .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+    .metrics > div { padding: .8rem; }
+    .metrics dd { font-size: 1.18rem; }
+    .fleet thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+    .fleet table, .fleet tbody, .fleet tr { display: block; }
+    .fleet tr { padding: .75rem 1rem; border-top: 1px solid #dbe6e0; }
+    .fleet th:first-child, .fleet td, .fleet tr > :last-child {
+        display: flex;
+        justify-content: space-between;
+        gap: .5rem;
+        flex-wrap: wrap;
+        padding: .35rem 0;
+        width: 100%;
+        border: 0;
+    }
+    .fleet td::before { content: attr(data-label); color: #536b64; margin-right: auto; }
+}

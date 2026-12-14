@@ -32,13 +32,19 @@ def vehicle_list(request):
 @never_cache
 @login_required
 @require_http_methods(["GET", "POST"])
+@transaction.atomic
 def vehicle_form(request, vehicle_id=None):
     vehicles = company_vehicles(request.user)
     if vehicle_id is None:
         vehicle = Vehicle(company_id=request.user.company_id)
     else:
+        if request.method == "POST":
+            vehicles = vehicles.select_for_update()
         vehicle = get_object_or_404(vehicles, pk=vehicle_id)
     form = VehicleForm(request.POST if request.method == "POST" else None, instance=vehicle)
+    if vehicle.pk and vehicle.daily_mileage.exists():
+        form.fields["opening_odometer"].disabled = True
+        form.fields["opening_odometer"].help_text = "Daily mileage entries use this opening reading."
     if request.method == "POST" and form.is_valid():
         try:
             with transaction.atomic():

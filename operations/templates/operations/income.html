@@ -12,7 +12,7 @@
         {% if closed %}<p>This month is finalized.</p>{% endif %}
         {% for vehicle in vehicles %}
             {% with entry=vehicle.day_entries.0 %}
-                <section>
+                <section id="vehicle-{{ vehicle.pk }}">
                     <h3>{{ vehicle.vehicle_code }}</h3>
                     {% if entry %}
                         <p>{% if entry.amount %}{{ entry.amount }} {{ entry.currency }}{% else %}No Income{% endif %}</p>

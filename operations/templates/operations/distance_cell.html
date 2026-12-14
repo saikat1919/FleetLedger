@@ -1,0 +1,1 @@
+{% if day.no_movement %}No Movement (0.00){% elif day.distance != None %}{{ day.distance|floatformat:2 }}{% else %}Pending{% endif %}

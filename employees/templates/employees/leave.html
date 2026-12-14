@@ -1,0 +1,44 @@
+{% extends "accounts/base.html" %}
+{% load tz %}
+{% block title %}Employee leave{% endblock %}
+{% block content %}
+    <a href="{% url 'staff_home' %}">Back to workspace</a>
+    <h1>{% if previous %}Change leave{% else %}Employee leave{% endif %}</h1>
+    <p>Only scheduled working days count. Both dates are included.</p>
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button>{% if previous %}Save changes{% else %}Approve leave{% endif %}</button>
+    </form>
+    {% if previous %}
+        <p><a href="{% url 'employees:leave' %}">Discard changes</a></p>
+    {% endif %}
+    <p><a href="{% url 'employees:calendar' %}">Company working calendar</a></p>
+    <p><a href="{% url 'employees:attendance' %}">Daily attendance</a></p>
+    <h2>Leave history</h2>
+    {% timezone user.company.time_zone %}
+        {% for approval in approvals %}
+            <article>
+                <h3>{{ approval.employee }}</h3>
+                <p>{{ approval.leave_type }} · {{ approval.start_date }} – {{ approval.end_date }}</p>
+                {% if not approval.cancelled_at %}
+                    <p>{{ approval.working_days }} scheduled working day{{ approval.working_days|pluralize }}</p>
+                {% endif %}
+                <p>Approved by {{ approval.approved_by.username }} on {{ approval.approved_at|date:"Y-m-d H:i T" }}</p>
+                {% if approval.cancelled_at %}
+                    <p>{% if approval.replacement %}Replaced{% else %}Cancelled{% endif %} by {{ approval.cancelled_by.username }} on {{ approval.cancelled_at|date:"Y-m-d H:i T" }}</p>
+                {% elif approval.can_change %}
+                    <p><a href="{% url 'employees:edit_leave' approval.pk %}">Change leave</a></p>
+                    <form method="post" action="{% url 'employees:cancel_leave' approval.pk %}">
+                        {% csrf_token %}
+                        <button>Cancel leave</button>
+                    </form>
+                {% elif approval.start_date <= today and approval.end_date >= today and not approval.employee.deactivation_date %}
+                    <p>In progress</p>
+                {% endif %}
+            </article>
+        {% empty %}
+            <p>No leave approvals yet.</p>
+        {% endfor %}
+    {% endtimezone %}
+{% endblock %}

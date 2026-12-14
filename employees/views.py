@@ -8,8 +8,10 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from accounts.models import User, UserRole
+from operations.models import ClosedMonth
 from .forms import EmployeeContactForm, EmployeeCreationForm
 from .models import Employee, company_today
+from .working_calendar import admin_company
 
 
 def company_employees(user):
@@ -39,6 +41,11 @@ def add_employee(request):
     if request.method == "POST" and form.is_valid():
         try:
             with transaction.atomic():
+                company = admin_company(request)
+                first_month = employee.joining_date.replace(day=1)
+                if ClosedMonth.objects.filter(company=company, month_start__gte=first_month).exists():
+                    form.add_error("joining_date", "This joining date would change attendance in a finalized month.")
+                    return render(request, "employees/form.html", {"form": form, "employee": employee})
                 form.save()
         except IntegrityError:
             if employees.filter(employee_code__iexact=employee.employee_code).exists():
@@ -75,6 +82,9 @@ def deactivate_employee(request, pk):
     today = company_today(request.user.company)
     employees.filter(pk=pk, deactivation_date__isnull=True).update(deactivation_date=today)
     employee.pay_plans.filter(cancelled_at__isnull=True, effective_from__gt=today).update(
+        cancelled_at=timezone.now(), cancelled_by=request.user
+    )
+    employee.leaves.filter(cancelled_at__isnull=True, start_date__gt=today).update(
         cancelled_at=timezone.now(), cancelled_by=request.user
     )
     employee.vehicle_assignments.filter(ended_at__isnull=True).update(ended_at=timezone.now(), ended_by=request.user)

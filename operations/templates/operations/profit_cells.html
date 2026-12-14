@@ -1,0 +1,5 @@
+<td>{{ amounts.road|floatformat:2 }}</td>
+<td>{{ amounts.fuel|floatformat:2 }}</td>
+<td>{{ amounts.garage|floatformat:2 }}</td>
+<td>{{ amounts.expenses|floatformat:2 }}</td>
+<td class="{% if amounts.profit < 0 %}loss{% endif %}"><strong>{{ amounts.profit|floatformat:2 }}</strong></td>

@@ -11,6 +11,7 @@ from django.views.decorators.http import require_GET, require_POST
 from .forms import PayPlanForm
 from .models import company_today
 from .views import company_employees
+from .working_calendar import admin_company, finalized
 
 
 def compensation_page(request, employee, form):
@@ -44,10 +45,17 @@ def overview(request, pk):
 @require_POST
 @transaction.atomic
 def save_plan(request, pk):
+    company = admin_company(request)
     employee = get_object_or_404(company_employees(request.user).select_for_update(), pk=pk)
     today = company_today(employee.company)
     effective_from = next_effective_date(employee, today)
-    if employee.deactivation_date or employee.pay_plans.filter(cancelled_at__isnull=True, effective_from__gt=today).exists():
+    if finalized(company, effective_from):
+        messages.error(request, "The effective month is finalized.")
+        return redirect("employees:compensation", pk=pk)
+    if employee.deactivation_date and effective_from > employee.deactivation_date:
+        messages.error(request, "This employee is inactive.")
+        return redirect("employees:compensation", pk=pk)
+    if employee.pay_plans.filter(cancelled_at__isnull=True, effective_from__gt=today).exists():
         messages.error(request, "Compensation setup is unavailable. Review the employee’s current and scheduled terms.")
         return redirect("employees:compensation", pk=pk)
     if request.POST.get("effective_from") != effective_from.isoformat():

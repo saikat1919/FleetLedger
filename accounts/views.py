@@ -11,8 +11,7 @@ from django.views.decorators.http import require_http_methods
 
 from .forms import ManagerCreationForm, StaffPasswordChangeForm
 from .models import User, UserRole
-from vehicles.models import Vehicle
-from employees.models import company_today
+from .dashboard import dashboard_context
 
 
 @never_cache
@@ -20,14 +19,7 @@ from employees.models import company_today
 def staff_home(request):
     if request.user.role == UserRole.PLATFORM_ADMIN:
         return redirect("admin:index")
-    vehicles = Vehicle.objects.filter(company_id=request.user.company_id, is_archived=False)
-    if request.user.role == UserRole.MANAGER:
-        vehicles = vehicles.filter(
-            assignments__employee__manager_account=request.user, assignments__ended_at__isnull=True,
-        )
-    today = company_today(request.user.company)
-    missing_income = vehicles.exclude(daily_incomes__date=today).count()
-    return render(request, "accounts/home.html", {"vehicles": vehicles.order_by("vehicle_code"), "missing_income": missing_income})
+    return render(request, "accounts/home.html", dashboard_context(request.user, request.GET))
 
 
 def company_managers(user):

@@ -1,0 +1,65 @@
+{% extends "accounts/base.html" %}
+{% load tz %}
+{% block title %}Daily attendance{% endblock %}
+{% block content %}
+    <a href="{% url 'staff_home' %}">Back to workspace</a>
+    <h1>Daily attendance</h1>
+    {% if user.role == "company_admin" %}
+        <p><a href="{% url 'employees:leave' %}">Manage employee leave</a></p>
+        <form method="get">
+            {{ date_form.as_p }}
+            <button>View day</button>
+        </form>
+    {% endif %}
+    <h2>{{ day }}</h2>
+    <p>{{ day_type }} · {{ user.company.time_zone }}</p>
+    {% if closed %}
+        <p>This month is finalized.</p>
+    {% elif day_type == "Schedule not configured" %}
+        {% if user.role == "company_admin" %}
+            <p><a href="{% url 'employees:calendar' %}">View company working calendar</a></p>
+        {% else %}
+            <p>Ask the company admin to set up the working calendar.</p>
+        {% endif %}
+    {% elif day == today and day_type == "Working day" %}
+        <p>Pending entries count as Absent at midnight.</p>
+    {% endif %}
+    {% if rows %}
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="date" value="{{ day|date:'Y-m-d' }}">
+            {% for row in rows %}
+                <p>
+                    {% if closed or not row.choices %}
+                        <strong>{{ row.employee }} ({{ row.employee.get_role_display }})</strong>
+                        <br>{{ row.status }}
+                    {% else %}
+                        <input type="hidden" name="version_{{ row.employee.pk }}" value="{{ row.version }}">
+                        <label for="status_{{ row.employee.pk }}">{{ row.employee }} ({{ row.employee.get_role_display }})</label>
+                        <select id="status_{{ row.employee.pk }}" name="status_{{ row.employee.pk }}">
+                            {% if row.status == "Pending" %}<option selected>Pending</option>{% endif %}
+                            {% for choice in row.choices %}
+                                <option{% if row.status == choice %} selected{% endif %}>{{ choice }}</option>
+                            {% endfor %}
+                        </select>
+                    {% endif %}
+                </p>
+            {% endfor %}
+            {% if can_save %}<button>Save attendance</button>{% endif %}
+        </form>
+    {% elif day_type != "Schedule not configured" %}
+        <p>No eligible employees for this date.</p>
+    {% endif %}
+    {% if changes %}
+        <h2>Change history</h2>
+        {% timezone user.company.time_zone %}
+            {% for change in changes %}
+                <p>
+                    <strong>{{ change.employee }}</strong><br>
+                    {{ change.previous_status }} → {{ change.new_status }}<br>
+                    {{ change.actor.username }} · {{ change.recorded_at|date:"Y-m-d H:i:s T" }}
+                </p>
+            {% endfor %}
+        {% endtimezone %}
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,40 @@
+{% with vehicle=row.vehicle date=day|date:"Y-m-d" %}
+<tr>
+    <th scope="row">
+        <a href="{% url 'vehicle_report' %}?start_date={{ date }}&amp;end_date={{ date }}&amp;vehicle={{ vehicle.pk }}">{{ vehicle.vehicle_code }}</a>
+        <small>{{ vehicle.registration_number }}{% if vehicle.is_archived %} · Archived{% endif %}</small>
+    </th>
+    <td data-label="Income">
+        {% if row.income_status == "Pending" %}
+            {% if closed or vehicle.is_archived %}Missing{% else %}
+                <a class="pending" href="{% url 'operations:income' %}?date={{ date }}#vehicle-{{ vehicle.pk }}" aria-label="Record income for {{ vehicle }}">Pending</a>
+            {% endif %}
+        {% elif row.income_status == "No Income" %}
+            No Income
+        {% else %}
+            {% for currency, amounts in row.amounts.items %}
+                {% if amounts.income %}{{ amounts.income|floatformat:"2g" }} <small>{{ currency }}</small>{% endif %}
+            {% endfor %}
+        {% endif %}
+    </td>
+    <td data-label="Expenses">
+        {% for currency, amounts in row.amounts.items %}
+            <div>
+                {% if amounts.expenses %}
+                    <a href="{% url 'expenses:list' %}?date={{ date }}#vehicle-{{ vehicle.pk }}">{{ amounts.expenses|floatformat:"2g" }} <small>{{ currency }}</small></a>
+                {% else %}
+                    0.00 <small>{{ currency }}</small>
+                {% endif %}
+            </div>
+        {% empty %}—{% endfor %}
+    </td>
+    <td data-label="Distance">
+        {% if row.no_movement %}No Movement
+        {% elif row.distance != None %}{{ row.distance|floatformat:"2g" }} km
+        {% elif closed or vehicle.is_archived %}Missing
+        {% else %}
+            <a class="pending" href="{% url 'mileage:list' %}?date={{ date }}#vehicle-{{ vehicle.pk }}" aria-label="Record mileage for {{ vehicle }}">Pending</a>
+        {% endif %}
+    </td>
+</tr>
+{% endwith %}

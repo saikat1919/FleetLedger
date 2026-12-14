@@ -24,7 +24,7 @@ main {
 h1 { margin: 0 0 1.5rem; line-height: 1.2; }
 label, dt { display: block; font-weight: 600; }
 dd { margin: 0 0 1rem; }
-input:not([type="hidden"]), textarea, button {
+input:not([type="hidden"]):not([type="checkbox"]), textarea, button {
     width: 100%;
     padding: .7rem;
     border: 1px solid #86968e;
@@ -32,6 +32,32 @@ input:not([type="hidden"]), textarea, button {
     font: inherit;
 }
 button { background: #20594a; color: white; cursor: pointer; }
+select { max-width: 100%; font: inherit; }
 a { color: #20594a; }
 :focus-visible { outline: 3px solid #2875ab; outline-offset: 2px; }
 .errorlist { color: #922b23; padding-left: 1.25rem; }
+
+.vehicle-report { width: min(75rem, calc(100% - 2rem)); margin-top: 2rem; }
+.vehicle-report h1 { margin-top: 1rem; }
+.vehicle-report form { display: flex; gap: .75rem; flex-wrap: wrap; align-items: end; }
+.vehicle-report form > * { flex: 1 1 10rem; min-width: 0; }
+.vehicle-report select { width: 100%; padding: .7rem; border: 1px solid #86968e; border-radius: .35rem; }
+.vehicle-report button[name="download"] { background: white; color: #20594a; }
+.vehicle-report section { margin-top: 1.5rem; border-top: 1px solid #cbd8d0; }
+.vehicle-report summary { color: #20594a; cursor: pointer; font-weight: 600; }
+.report-table { overflow-x: auto; margin-top: .75rem; }
+.report-table table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.report-table th, .report-table td {
+    text-align: right;
+    padding: .65rem .75rem;
+    border-bottom: 1px solid #dce6e0;
+    white-space: nowrap;
+}
+.report-table th:first-child { text-align: left; }
+.report-table thead { background: #edf4f0; }
+.report-table .loss { color: #922b23; }
+.payroll form, .payroll dl { max-width: 35rem; }
+.payroll details { margin-top: .75rem; }
+.payroll [role="alert"] { color: #922b23; }
+.payroll dl > div { display: flex; justify-content: space-between; gap: 1rem; }
+.payroll dd { margin: 0 0 .5rem; text-align: right; font-variant-numeric: tabular-nums; }
