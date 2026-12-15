@@ -1,0 +1,22 @@
+{% extends "bookings/shipment_base.html" %}
+{% block title %}Review request{% endblock %}
+{% block content %}
+    <p class="eyebrow">{{ page.display_name }} · Step 2 of 2</p>
+    <h1>Review request</h1>
+    {{ confirmation.non_field_errors }}
+    <p>{{ page.display_name }} will review this request before offering a price. A request does not reserve a vehicle.</p>
+    {% include "bookings/summary.html" with zone=page.company.time_zone %}
+    <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="draft" value="{{ draft }}">
+        <section>
+            {% include "customers/terms.html" %}
+            {{ confirmation.accept_terms.errors }}
+            <label class="check">{{ confirmation.accept_terms }} {{ confirmation.accept_terms.label }}</label>
+        </section>
+        <div class="actions">
+            <button name="action" value="edit" formnovalidate>Edit details</button>
+            <button class="button" name="action" value="submit">Submit request</button>
+        </div>
+    </form>
+{% endblock %}

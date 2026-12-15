@@ -1,0 +1,21 @@
+{% extends "customers/base.html" %}
+{% block title %}Profile{% endblock %}
+{% block heading %}Profile{% endblock %}
+{% block intro %}
+    <p>Sign-in email<br><strong>{{ customer.email }}</strong></p>
+    <p>Your email stays the same when you edit your contact details.</p>
+    <p><a href="{% url 'customers:change_password' %}">Change password</a></p>
+{% endblock %}
+{% block content %}
+    {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
+    <h2>Contact details</h2>
+    <p>Use a phone number where a transport company can reach you about your shipment.</p>
+    <form method="post">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        {{ form.full_name.as_field_group }}
+        {{ form.phone.as_field_group }}
+        <button class="button">Save changes</button>
+    </form>
+    <p><a href="{% url 'customers:my_bookings' %}{% if page %}?company={{ page.slug }}{% endif %}">Back to my bookings</a></p>
+{% endblock %}

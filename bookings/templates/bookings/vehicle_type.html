@@ -1,0 +1,8 @@
+<div class="offer">
+    <div class="fields">
+        <div>{{ option.name.label_tag }}{{ option.name }}{{ option.name.errors }}</div>
+        <div>{{ option.capacity.label_tag }}{{ option.capacity }}{{ option.capacity.errors }}</div>
+    </div>
+    {{ option.description.label_tag }}{{ option.description }}{{ option.description.errors }}
+    <label class="remove">{{ option.DELETE }} Remove this type on save</label>
+</div>

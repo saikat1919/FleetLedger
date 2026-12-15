@@ -1,0 +1,7 @@
+<h2>Quote {{ quote.revision }} · {{ quote.get_status_display }}</h2>
+<p><strong>{{ quote.amount|floatformat:2 }} {{ quote.currency }}</strong> · {{ quote.vehicle_type }} · {{ quote.capacity }}</p>
+<p>Proposed pickup · {{ quote.pickup_start|date:"j M Y, g:i A" }} – {{ quote.pickup_end|date:"j M Y, g:i A" }}</p>
+<p>Estimated delivery · {{ quote.delivery_start|date:"j M Y, g:i A" }} – {{ quote.delivery_end|date:"j M Y, g:i A" }}</p>
+<p>Included service · {{ quote.service|linebreaksbr }}</p>
+<p>Terms · {{ quote.terms|linebreaksbr }}</p>
+<p>Quote expiry · {{ quote.expires_at|date:"j M Y, g:i A" }} ({{ booking.time_zone }})</p>

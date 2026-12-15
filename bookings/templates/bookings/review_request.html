@@ -1,0 +1,91 @@
+{% extends "accounts/base.html" %}
+{% load static tz %}
+{% block title %}Review {{ booking.reference }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'bookings/queue.css' %}">{% endblock %}
+{% block main_attributes %} class="requests"{% endblock %}
+{% block content %}
+    <a href="{% url 'bookings:queue' %}">← Booking requests</a>
+    {% timezone booking.time_zone %}
+        <h1>{{ booking.reference }}</h1>
+        <p><strong>{{ booking.get_status_display }}</strong> · Received {{ booking.requested_at|date:"j M Y, g:i A" }} ({{ booking.time_zone }})</p>
+        <div class="review-grid">
+            <div>
+                {% include "bookings/summary.html" with zone=booking.time_zone %}
+                {% for quote in quotes %}
+                    <section>
+                        {% include "bookings/quote_summary.html" %}
+                        <p><strong>Internal assignment</strong> · {{ quote.vehicle.vehicle_code }}</p>
+                        <p>Driver {{ quote.driver.name }} · Manager {{ quote.manager.name }}</p>
+                        <p>Extra turnaround · {{ quote.turnaround_minutes }} minutes</p>
+                        <small>Issued by {{ quote.issued_by.username }} on {{ quote.issued_at|date:"j M Y, g:i A" }}</small>
+                    </section>
+                {% endfor %}
+                <section>
+                    <h2>Customer timeline</h2>
+                    {% for event in booking.events.all %}
+                        <p>{{ event.message|linebreaksbr }}</p>
+                        <small>{{ event.occurred_at|date:"j M Y, g:i A" }} ({{ booking.time_zone }})</small>
+                    {% endfor %}
+                </section>
+            </div>
+            <div>
+                {% if booking.status == "requested" %}
+                    <section class="decision">
+                        {% if booking.feasibility_checked_at %}
+                            <h2>Ready for quote</h2>
+                            <p>Feasibility checked {{ booking.feasibility_checked_at|date:"j M Y, g:i A" }} ({{ booking.time_zone }}).</p>
+                            <p>The customer is still waiting for a quote.</p>
+                            <a href="{% url 'bookings:quote' booking.reference %}">Prepare quote →</a>
+                        {% else %}
+                            <h2>Check feasibility</h2>
+                            <p>Check route coverage, cargo, handling needs and vehicle suitability. This step leaves the vehicle unreserved.</p>
+                            <form method="post">
+                                {% csrf_token %}
+                                <input type="hidden" name="revision" value="{{ booking.review_revision }}">
+                                <button name="action" value="feasible">Mark ready for quote</button>
+                            </form>
+                        {% endif %}
+                    </section>
+                {% elif booking.status == "quoted" %}
+                    <section class="decision">
+                        <h2>Quote sent</h2>
+                        <p>The vehicle remains available until a reservation is confirmed.</p>
+                        <a href="{% url 'bookings:quote' booking.reference %}">Revise quote →</a>
+                    </section>
+                {% endif %}
+                <section>
+                    <h2>Internal notes</h2>
+                    <p>Only your company admin can see these notes.</p>
+                    {% if booking.status == "requested" or booking.status == "quoted" %}
+                        <form method="post">
+                            {% csrf_token %}
+                            <input type="hidden" name="revision" value="{{ booking.review_revision }}">
+                            {{ note_form.note.as_field_group }}
+                            <button name="action" value="note">Add private note</button>
+                        </form>
+                    {% endif %}
+                    {% for note in notes %}
+                        <article>
+                            <small>{{ note.author.username }} · {{ note.created_at|date:"j M Y, g:i A" }} ({{ booking.time_zone }})</small>
+                            <p>{{ note.body|linebreaksbr }}</p>
+                        </article>
+                    {% empty %}
+                        <p>No notes yet.</p>
+                    {% endfor %}
+                </section>
+                {% if booking.status == "requested" or booking.status == "quoted" %}
+                    <details {% if decline_form.errors %}open{% endif %}>
+                        <summary>Decline request</summary>
+                        <p>This closes the request and adds your reason to the customer’s timeline.</p>
+                        <form method="post">
+                            {% csrf_token %}
+                            <input type="hidden" name="revision" value="{{ booking.review_revision }}">
+                            {{ decline_form.reason.as_field_group }}
+                            <button name="action" value="decline">Decline and share reason</button>
+                        </form>
+                    </details>
+                {% endif %}
+            </div>
+        </div>
+    {% endtimezone %}
+{% endblock %}

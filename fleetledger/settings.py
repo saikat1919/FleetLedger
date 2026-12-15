@@ -31,6 +31,8 @@ INSTALLED_APPS = [
     "vehicles",
     "operations",
     "employees",
+    "bookings",
+    "customers",
     "axes",
 ]
 
@@ -93,6 +95,15 @@ LOGIN_REDIRECT_URL = "staff_home"
 LOGOUT_REDIRECT_URL = "staff_login"
 SESSION_COOKIE_AGE = 8 * 60 * 60
 
+# Keep form protection and temporary messages in the existing server-side session.
+CSRF_USE_SESSIONS = True
+MESSAGE_STORAGE = "django.contrib.messages.storage.session.SessionStorage"
+
+# The local demo delivers mail to a private folder outside the static files.
+EMAIL_BACKEND = "django.core.mail.backends.filebased.EmailBackend"
+EMAIL_FILE_PATH = BASE_DIR / "demo-emails"
+DEFAULT_FROM_EMAIL = "FleetLedger <noreply@fleetledger.test>"
+
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
@@ -106,4 +117,5 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = "/static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

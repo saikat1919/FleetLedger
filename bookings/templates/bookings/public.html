@@ -1,0 +1,69 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ display_name }} | FleetLedger</title>
+    <link rel="stylesheet" href="{% static 'bookings/public.css' %}">
+</head>
+<body>
+    {% if preview %}<p class="preview">Private preview · Your changes haven’t been saved.</p>{% endif %}
+    <header>
+        <strong class="brand"><span></span>FleetLedger</strong>
+        <nav aria-label="Booking page">
+            <a href="#vehicles">Vehicle types</a>
+            <a href="#request">Contact</a>
+            {% if customer %}
+                <a class="register" href="{% url 'customers:my_bookings' %}?company={{ slug }}">My bookings</a>
+                <form method="post" action="{% url 'customers:logout' %}">
+                    {% csrf_token %}
+                    <button>Sign out</button>
+                </form>
+            {% elif not preview %}
+                <a class="register" href="{% url 'customers:register' %}?company={{ slug }}">Create account</a>
+                <a href="{% url 'customers:login' %}?company={{ slug }}">Sign in</a>
+            {% endif %}
+        </nav>
+    </header>
+    <main>
+        <section class="hero">
+            <div>
+                <p class="eyebrow">Goods transport · Driver included</p>
+                <h1>{{ display_name }}</h1>
+                <p class="areas"><strong>Areas served</strong>{{ service_areas|linebreaksbr }}</p>
+                <a class="button" href="{% if preview %}#request{% else %}{% url 'bookings:request' slug %}{% endif %}">Request a vehicle <span aria-hidden="true">↗</span></a>
+            </div>
+            <img src="{% static 'bookings/delivery.svg' %}" width="560" height="330" alt="">
+        </section>
+        <section id="vehicles">
+            <h2>Vehicle types</h2>
+            <p>Choose a type to ask about. The company checks availability before confirming your trip.</p>
+            <ul>
+                {% for option in vehicle_types %}
+                    <li>
+                        <h3>{{ option.name }}</h3>
+                        {% if option.capacity %}<span class="capacity">{{ option.capacity }}</span>{% endif %}
+                        {% if option.description %}<p>{{ option.description }}</p>{% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        </section>
+        <section id="request">
+            <div>
+                <h2>Contact the company</h2>
+                <p>Ask {{ display_name }} about service areas, pickup times or cargo requirements.</p>
+                <a class="contact" href="{{ contact_url }}">{{ contact }}</a>
+            </div>
+            <div>
+                <h3>How it works</h3>
+                <ol>
+                    <li>Ask about a vehicle type or get help choosing one.</li>
+                    <li>Review the price and pickup window the company offers.</li>
+                    <li>Accept the quote. Pickup is confirmed once the company checks availability.</li>
+                </ol>
+            </div>
+        </section>
+    </main>
+</body>
+</html>

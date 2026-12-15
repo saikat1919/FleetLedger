@@ -56,6 +56,25 @@ class CompanyFinanceTests(TestCase):
         page = self.client.get(reverse("employees:payroll"), self.month)
         return {**self.month, "version": page.context["version"], "confirm": "yes"}
 
+    def test_vehicle_correction_after_payroll_review_requires_a_fresh_confirmation(self):
+        confirmation = self.confirmation()
+        garage = Expense.objects.get(kind="garage")
+        edit = reverse("expenses:edit", args=[self.truck.pk, self.day, garage.pk])
+        response = self.client.post(edit, {
+            "action": "correct", "revision": garage.revision, "kind": "garage",
+            "amount": "950.00", "reason": "Final invoice received",
+        })
+        self.assertEqual(response.status_code, 302)
+        garage.refresh_from_db()
+        self.assertEqual(garage.amount, 950)
+
+        # Garage costs change company profit even though the fixed salary stays the same.
+        finalize = reverse("employees:finalize_payroll")
+        self.client.post(finalize, confirmation)
+        self.assertFalse(ClosedMonth.objects.exists())
+        self.client.post(finalize, self.confirmation())
+        self.assertEqual(self.download("summary")[0]["Net profit"], "4550.00")
+
     def test_company_profit_recognizes_payroll_once(self):
         self.assertContains(self.client.get(reverse("staff_home")), "Company profit and loss")
         self.client.post(self.add, self.data())

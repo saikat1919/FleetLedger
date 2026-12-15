@@ -8,6 +8,8 @@ from operations import company_finance, reports, transactions
 urlpatterns = [
     path("", views.staff_home, name="staff_home"),
     path("activity/", activity.history, name="activity_history"),
+    path("", include("bookings.urls")),
+    path("customers/", include("customers.urls")),
     path("vehicles/", include("vehicles.urls")),
     path("income/", include("operations.urls")),
     path("expenses/", include("operations.expense_urls")),

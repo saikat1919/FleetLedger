@@ -17,7 +17,7 @@ from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST
 
-from operations.models import ClosedMonth
+from operations.models import ClosedMonth, DailyIncome, DailyMileage, Expense
 from operations.reports import assignment_dates, financial_days
 from vehicles.models import Assignment, Vehicle
 from .attendance import attendance_status
@@ -213,6 +213,10 @@ def save_adjustment(request, line, start):
     return True
 
 
+def entry_versions(entries):
+    return list(entries.order_by("pk").values_list("pk", "revision"))
+
+
 def payroll_snapshot(company, payroll):
     rows = []
     adjustment_ids = []
@@ -229,12 +233,18 @@ def payroll_snapshot(company, payroll):
             "fixed": line["fixed"], "commission": line["commission"],
             "adjustment_total": line["adjustment_total"], "payable": line["payable"],
         })
-    # Refuse a stale confirmation if the figures changed since the admin reviewed them.
-    # Corrections replace company transactions, so the active IDs identify the reviewed entries.
-    transactions = company.transactions.filter(date__range=(payroll["start"], payroll["through"]), removed_at__isnull=True)
+    # The lock covers the whole month, including changes that don't affect anyone's pay.
+    dates = (payroll["start"], payroll["through"])
+    vehicle_entries = Q(vehicle__company=company, date__range=dates)
+    income = entry_versions(DailyIncome.objects.filter(vehicle_entries))
+    expenses = entry_versions(Expense.objects.filter(vehicle_entries, removed=False))
+    mileage = entry_versions(DailyMileage.objects.filter(vehicle_entries))
+    attendance = entry_versions(Attendance.objects.filter(employee__company=company, date__range=dates))
+    # Corrections replace company transactions, so their active IDs are sufficient.
+    transactions = company.transactions.filter(date__range=dates, removed_at__isnull=True)
     transaction_ids = list(transactions.order_by("pk").values_list("pk", flat=True))
     review = [company.pk, payroll["start"], payroll["working_days"], payroll["missing_calendar"],
-              payroll["handovers"], rows, adjustment_ids, transaction_ids]
+              payroll["handovers"], rows, adjustment_ids, transaction_ids, income, expenses, mileage, attendance]
     version = signing.Signer().signature(json.dumps(review, cls=DjangoJSONEncoder, sort_keys=True))
     return rows, version
 
@@ -328,7 +338,7 @@ def finalize(request):
         return redirect(destination)
     rows, version = payroll_snapshot(company, payroll)
     if request.POST.get("version") != version:
-        messages.error(request, "Payroll changed. Review payroll and company transactions before confirming.")
+        messages.error(request, "Payroll changed or a monthly entry was updated. Review the month before confirming.")
         return redirect(destination)
 
     closed_month = ClosedMonth.objects.create(company=company, month_start=start)

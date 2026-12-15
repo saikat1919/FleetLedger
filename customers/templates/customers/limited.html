@@ -1,0 +1,11 @@
+{% extends "customers/base.html" %}
+{% block title %}Please wait{% endblock %}
+{% block heading %}Please wait{% endblock %}
+{% block content %}
+    <p role="alert">Too many attempts. Try again in 15 minutes.</p>
+    {% if login %}
+        <a href="{% url 'customers:login' %}{% if page %}?company={{ page.slug }}{% endif %}">Return to sign in</a>
+    {% else %}
+        <a href="{% url 'customers:register' %}{% if page %}?company={{ page.slug }}{% endif %}">Return to registration</a>
+    {% endif %}
+{% endblock %}

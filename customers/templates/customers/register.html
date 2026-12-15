@@ -1,0 +1,23 @@
+{% extends "customers/base.html" %}
+{% block title %}Create account{% endblock %}
+{% block heading %}Create your account{% endblock %}
+{% block intro %}
+    {% if page %}<p>You came from <strong>{{ page.display_name }}</strong>.</p>{% endif %}
+    <p>Use one customer account with any participating transport company.</p>
+{% endblock %}
+{% block content %}
+    <form method="post">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        {{ form.full_name.as_field_group }}
+        {{ form.email.as_field_group }}
+        {{ form.phone.as_field_group }}
+        {{ form.password.as_field_group }}
+        {{ form.confirm_password.as_field_group }}
+        {% include "customers/terms.html" %}
+        {{ form.accept_terms.errors }}
+        <label class="check">{{ form.accept_terms }} {{ form.accept_terms.label }}</label>
+        <button class="button">Create account</button>
+    </form>
+    <p>Already have an account? <a href="{{ login_url }}">Sign in</a></p>
+{% endblock %}

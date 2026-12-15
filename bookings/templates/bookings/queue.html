@@ -1,0 +1,60 @@
+{% extends "accounts/base.html" %}
+{% load static tz %}
+{% block title %}Booking requests{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'bookings/queue.css' %}">{% endblock %}
+{% block main_attributes %} class="requests"{% endblock %}
+{% block content %}
+    <a href="{% url 'staff_home' %}">← Back to workspace</a>
+    <h1>Booking requests</h1>
+    <p>{{ company.name }} · Oldest requests first</p>
+    <form class="filters" method="get">
+        <div>
+            <label for="stage">Review stage</label>
+            <select id="stage" name="stage">
+                <option value="open" {% if stage == "open" %}selected{% endif %}>All open requests</option>
+                <option value="new" {% if stage == "new" %}selected{% endif %}>Awaiting review</option>
+                <option value="ready" {% if stage == "ready" %}selected{% endif %}>Ready for quote</option>
+                <option value="quoted" {% if stage == "quoted" %}selected{% endif %}>Quoted</option>
+                <option value="declined" {% if stage == "declined" %}selected{% endif %}>Declined</option>
+            </select>
+        </div>
+        <div>
+            <label for="reference">Booking reference</label>
+            <input id="reference" type="search" name="reference" value="{{ search }}" placeholder="FL-">
+        </div>
+        <button>Apply</button>
+        <a href="{% url 'bookings:queue' %}">Reset</a>
+    </form>
+    <h2>{{ bookings.paginator.count }} request{{ bookings.paginator.count|pluralize }}</h2>
+    {% for booking in bookings %}
+        {% timezone booking.time_zone %}
+            <article class="request-row">
+                <div>
+                    <span class="stage">{% if booking.status != "requested" %}{{ booking.get_status_display }}{% elif booking.feasibility_checked_at %}Ready for quote{% else %}Awaiting review{% endif %}</span>
+                    <h3>{{ booking.pickup_area }} → {{ booking.delivery_area }}</h3>
+                    <a href="{% url 'bookings:review' booking.reference %}">{{ booking.reference }}</a>
+                    <small>Received {{ booking.requested_at|date:"j M Y, g:i A" }} ({{ booking.time_zone }})</small>
+                </div>
+                <div>
+                    <strong>Requested pickup</strong>
+                    <p>{{ booking.pickup_start|date:"j M Y, g:i A" }} – {{ booking.pickup_end|date:"j M Y, g:i A" }} ({{ booking.time_zone }})</p>
+                    <strong>{{ booking.vehicle_type }}</strong>
+                </div>
+                <div>
+                    <strong>{{ booking.package_count }} item{{ booking.package_count|pluralize }} · {{ booking.weight_kg }} kg</strong>
+                    <p>{{ booking.goods|truncatechars:100 }}</p>
+                    <a href="{% url 'bookings:review' booking.reference %}">View request →</a>
+                </div>
+            </article>
+        {% endtimezone %}
+    {% empty %}
+        <p>{% if search or stage != "open" %}No requests match these filters.{% else %}No open requests. New requests will appear here.{% endif %}</p>
+    {% endfor %}
+    {% if bookings.has_other_pages %}
+        <nav class="transaction-pages" aria-label="Request pages">
+            {% if bookings.has_previous %}<a href="{% querystring p=bookings.previous_page_number %}">Previous</a>{% endif %}
+            <span>Page {{ bookings.number }} of {{ bookings.paginator.num_pages }}</span>
+            {% if bookings.has_next %}<a href="{% querystring p=bookings.next_page_number %}">Next</a>{% endif %}
+        </nav>
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,26 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Customer account{% endblock %} | FleetLedger</title>
+    <link rel="stylesheet" href="{% static 'bookings/public.css' %}">
+    <link rel="stylesheet" href="{% static 'customers/account.css' %}">
+</head>
+<body>
+    <header>
+        <strong class="brand"><span></span>FleetLedger</strong>
+        {% if page %}<a href="{% url 'bookings:public' page.slug %}">← {{ page.display_name }}</a>{% endif %}
+    </header>
+    <main>
+        <div class="intro">
+            <p class="eyebrow">Customer account</p>
+            <h1>{% block heading %}{% endblock %}</h1>
+            {% block intro %}{% endblock %}
+            <img src="{% static 'bookings/delivery.svg' %}" width="560" height="330" alt="">
+        </div>
+        <div class="content">{% block content %}{% endblock %}</div>
+    </main>
+</body>
+</html>

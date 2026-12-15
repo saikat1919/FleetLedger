@@ -21,6 +21,8 @@
                 <a href="{% url 'company_report' %}?month={{ day|date:'Y-m' }}">Company profit and loss</a>
                 <a href="{% url 'employees:payroll' %}?month={{ day|date:'Y-m' }}">Monthly payroll preview</a>
                 <h2>Administration</h2>
+                <a href="{% url 'bookings:queue' %}">Booking requests</a>
+                <a href="{% url 'bookings:settings' %}">Public booking page</a>
                 <a href="{% url 'activity_history' %}?date={{ day|date:'Y-m-d' }}">Activity history</a>
                 <a href="{% url 'vehicles:list' %}">Vehicle register</a>
                 <a href="{% url 'employees:list' %}">Employee register</a>

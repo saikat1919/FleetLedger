@@ -1,0 +1,14 @@
+{% extends "customers/base.html" %}
+{% block title %}Registration complete{% endblock %}
+{% block heading %}Registration complete{% endblock %}
+{% block intro %}
+    <p>New customer accounts are active immediately. If you already have an account, your details are unchanged.</p>
+{% endblock %}
+{% block content %}
+    {% if page %}
+        <h2>Continue with {{ page.display_name }}</h2>
+        <p>Sign in to request a vehicle for your shipment.</p>
+    {% endif %}
+    <a class="button" href="{{ login_url }}">Sign in</a>
+    {% if page %}<p><a href="{% url 'bookings:public' page.slug %}">Return to company page</a></p>{% endif %}
+{% endblock %}

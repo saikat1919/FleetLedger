@@ -1,0 +1,41 @@
+{% extends "bookings/shipment_base.html" %}
+{% load tz %}
+{% block title %}{{ booking.reference }}{% endblock %}
+{% block content %}
+    {% timezone booking.time_zone %}
+        <p class="eyebrow">{{ booking.company_name }} · {{ booking.get_status_display }}</p>
+        <h1>{{ booking.reference }}</h1>
+        {% if not booking.company.is_active %}
+            <p role="alert">Company service is unavailable. You can still view your request.</p>
+        {% elif booking.status == "declined" %}
+            <p>{{ booking.company_name }} declined this request. See the reason in your booking timeline.</p>
+        {% elif booking.status == "quoted" %}
+            <p>{{ booking.company_name }} has sent a quote. Pickup is still subject to availability.</p>
+        {% else %}
+            <p>Request received. Pickup is subject to a quote and availability. Contact {{ booking.company_name }} at {{ booking.company_contact }}.</p>
+        {% endif %}
+        {% for quote in booking.quotes.all %}
+            <section>
+                {% include "bookings/quote_summary.html" %}
+                {% if quote.status == "open" and booking.company.is_active %}
+                    <details>
+                        <summary>Decline this quote</summary>
+                        <p>This returns your request to the company for review. Your shipment request stays open.</p>
+                        <form method="post" action="{% url 'bookings:decline_quote' booking.reference quote.revision %}">
+                            {% csrf_token %}
+                            <button>Confirm decline</button>
+                        </form>
+                    </details>
+                {% endif %}
+            </section>
+        {% endfor %}
+        {% include "bookings/summary.html" with zone=booking.time_zone %}
+        <section>
+            <h2>Booking timeline</h2>
+            {% for event in booking.events.all %}
+                <p>{{ event.occurred_at|date:"j M Y, g:i A" }} ({{ booking.time_zone }}) · {{ event.message }}</p>
+            {% endfor %}
+        </section>
+    {% endtimezone %}
+    <a href="{% url 'customers:my_bookings' %}">Back to my bookings</a>
+{% endblock %}

@@ -1,0 +1,57 @@
+{% extends "customers/base.html" %}
+{% load tz %}
+{% block title %}My bookings{% endblock %}
+{% block heading %}My bookings{% endblock %}
+{% block intro %}
+    <p>Signed in as <strong>{{ customer.full_name }}</strong><br>{{ customer.email }}</p>
+    <p><a href="{% url 'customers:profile' %}{% if page %}?company={{ page.slug }}{% endif %}">Profile</a></p>
+    <p><a href="{% url 'customers:change_password' %}">Change password</a></p>
+    <form method="post" action="{% url 'customers:logout' %}">
+        {% csrf_token %}
+        <button class="sign-out">Sign out</button>
+    </form>
+{% endblock %}
+{% block content %}
+    {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
+    {% if page %}
+        <a class="button" href="{% url 'bookings:request' page.slug %}">Request a vehicle from {{ page.display_name }}</a>
+    {% endif %}
+    {% if bookings or search %}
+        <form method="get" class="booking-search">
+            {% if page %}<input type="hidden" name="company" value="{{ page.slug }}">{% endif %}
+            <label for="reference">Booking reference</label>
+            <input type="search" id="reference" name="reference" value="{{ search }}" placeholder="FL-">
+            <button>Search</button>
+        </form>
+    {% endif %}
+    {% for booking in bookings %}
+        {% timezone booking.time_zone %}
+            <article class="booking-card">
+                <p class="eyebrow">{{ booking.company_name }} · {{ booking.get_status_display }}</p>
+                <h2>{{ booking.pickup_area }} → {{ booking.delivery_area }}</h2>
+                <p>Requested pickup · {{ booking.pickup_start|date:"j M Y, g:i A" }} – {{ booking.pickup_end|date:"j M Y, g:i A" }} ({{ booking.time_zone }})</p>
+                {% if not booking.company.is_active %}<p>Company service is unavailable.</p>{% endif %}
+                {% with latest=booking.quotes.all.0 %}
+                    {% if latest.status == "open" %}
+                        <p><strong>Quote {{ latest.revision }} · {{ latest.amount|floatformat:2 }} {{ latest.currency }}</strong><br>
+                            Expires {{ latest.expires_at|date:"j M Y, g:i A" }} ({{ booking.time_zone }})</p>
+                    {% elif latest.status == "expired" and booking.status == "requested" %}
+                        <p>The quote expired. Your request is back with the company.</p>
+                    {% endif %}
+                {% endwith %}
+                <a href="{% url 'bookings:detail' booking.reference %}">{% if booking.status == "quoted" %}Review quote for{% else %}View booking{% endif %} {{ booking.reference }}</a>
+            </article>
+        {% endtimezone %}
+    {% empty %}
+        {% if search %}
+            <p>No matching bookings. <a href="{% querystring reference=None p=None %}">Show all</a></p>
+        {% else %}
+            <h2>No bookings yet</h2>
+        {% endif %}
+    {% endfor %}
+    {% if bookings.has_previous %}<a href="{% querystring p=bookings.previous_page_number %}">Previous</a>{% endif %}
+    {% if bookings.has_next %}<a href="{% querystring p=bookings.next_page_number %}">Next</a>{% endif %}
+    {% if not page and not bookings and not search %}
+        <p>Open the booking link shared by your transport company to get started.</p>
+    {% endif %}
+{% endblock %}

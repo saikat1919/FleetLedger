@@ -1,0 +1,23 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Vehicle request{% endblock %} | FleetLedger</title>
+    <link rel="stylesheet" href="{% static 'bookings/public.css' %}">
+    <link rel="stylesheet" href="{% static 'bookings/shipment.css' %}">
+</head>
+<body>
+    <header>
+        <strong class="brand"><span></span>FleetLedger</strong>
+        <nav aria-label="Customer">
+            {% if page %}<a href="{% url 'bookings:public' page.slug %}">{{ page.display_name }}</a>{% endif %}
+            <a href="{% url 'customers:my_bookings' %}{% if page %}?company={{ page.slug }}{% endif %}">My bookings</a>
+        </nav>
+    </header>
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>

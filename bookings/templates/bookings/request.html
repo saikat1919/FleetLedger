@@ -1,0 +1,58 @@
+{% extends "bookings/shipment_base.html" %}
+{% block title %}Request a vehicle{% endblock %}
+{% block content %}
+    <p class="eyebrow">{{ page.display_name }} · Step 1 of 2</p>
+    <h1>Request a vehicle</h1>
+    <p>The company reviews your shipment before sending a price. All fields are required unless marked optional.</p>
+    <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="draft" value="{{ draft }}">
+        {% if form.errors %}<p role="alert">Check the details below before continuing.</p>{% endif %}
+        {{ form.non_field_errors }}
+        <section>
+            <h2>Route</h2>
+            <p>Service areas · {{ page.service_areas }}</p>
+            <div class="columns">
+                <div>
+                    {{ form.pickup_address.as_field_group }}
+                    {{ form.pickup_area.as_field_group }}
+                    {{ form.pickup_instructions.as_field_group }}
+                </div>
+                <div>
+                    {{ form.delivery_address.as_field_group }}
+                    {{ form.delivery_area.as_field_group }}
+                    {{ form.delivery_instructions.as_field_group }}
+                </div>
+            </div>
+        </section>
+        <section>
+            <h2>Pickup window</h2>
+            <p>Choose two future times in <strong>{{ page.company.time_zone }}</strong>.</p>
+            <div class="columns">
+                <div>{{ form.pickup_start.as_field_group }}</div>
+                <div>{{ form.pickup_end.as_field_group }}</div>
+            </div>
+        </section>
+        <section>
+            <h2>Cargo and vehicle</h2>
+            {{ form.goods.as_field_group }}
+            <div class="columns">
+                <div>{{ form.package_count.as_field_group }}</div>
+                <div>{{ form.weight_kg.as_field_group }}</div>
+                <div>{{ form.dimensions.as_field_group }}</div>
+                <div>{{ form.vehicle_type.as_field_group }}</div>
+                <div>{{ form.handling_instructions.as_field_group }}</div>
+                <div>{{ form.loading_notes.as_field_group }}</div>
+            </div>
+        </section>
+        <section>
+            <h2>Shipment contacts</h2>
+            <p>We’ve filled in your pickup contact from your profile. Changes here apply only to this shipment.</p>
+            <div class="columns">
+                <div>{{ form.pickup_name.as_field_group }}{{ form.pickup_phone.as_field_group }}</div>
+                <div>{{ form.delivery_name.as_field_group }}{{ form.delivery_phone.as_field_group }}</div>
+            </div>
+        </section>
+        <button class="button" name="action" value="review">Review request →</button>
+    </form>
+{% endblock %}

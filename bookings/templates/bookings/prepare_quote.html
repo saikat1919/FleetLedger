@@ -1,0 +1,57 @@
+{% extends "accounts/base.html" %}
+{% load static %}
+{% block title %}Prepare quote · {{ booking.reference }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'bookings/queue.css' %}">{% endblock %}
+{% block main_attributes %} class="requests"{% endblock %}
+{% block content %}
+    <a href="{% url 'bookings:review' booking.reference %}">← Back to {{ booking.reference }}</a>
+    <h1>{% if booking.status == "quoted" %}Revise quote{% else %}Prepare quote{% endif %}</h1>
+    <p>All times use {{ booking.time_zone }}. Sending a quote leaves the vehicle unreserved.</p>
+    <div class="review-grid">
+        <div>
+            {% include "bookings/summary.html" with zone=booking.time_zone %}
+            {% if previous %}
+                <section>
+                    {% include "bookings/quote_summary.html" with quote=previous %}
+                </section>
+            {% endif %}
+        </div>
+        <div>
+            {% if not form.candidates %}
+                <section>
+                    <h2>No eligible vehicles</h2>
+                    <p>Choose an active vehicle and assign an active driver and manager in the vehicle register.</p>
+                    <a href="{% url 'vehicles:list' %}">Open vehicle register</a>
+                </section>
+            {% else %}
+                <form method="post" class="quote-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="revision" value="{{ booking.review_revision }}">
+                    <input type="hidden" name="currency" value="{{ booking.company.currency }}">
+                    {{ form.non_field_errors }}
+                    <section>
+                        <h2>Proposed transport</h2>
+                        <p>Customers see the vehicle type and capacity. Crew names and turnaround stay private.</p>
+                        {{ form.candidate.as_field_group }}
+                        {{ form.capacity.as_field_group }}
+                        {{ form.pickup_start.as_field_group }}
+                        {{ form.pickup_end.as_field_group }}
+                        {{ form.delivery_start.as_field_group }}
+                        {{ form.delivery_end.as_field_group }}
+                        {{ form.turnaround_minutes.as_field_group }}
+                    </section>
+                    <section>
+                        <h2>Price and terms</h2>
+                        {{ form.amount.as_field_group }}
+                        {{ form.service.as_field_group }}
+                        {{ form.terms.as_field_group }}
+                        {{ form.expires_at.as_field_group }}
+                        <p>Choose a future expiry no later than the start of pickup.</p>
+                        {% if booking.status == "quoted" %}<p>Sending this revision replaces the current quote.</p>{% endif %}
+                        <button>{% if booking.status == "quoted" %}Send revised quote{% else %}Send quote{% endif %}</button>
+                    </section>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}

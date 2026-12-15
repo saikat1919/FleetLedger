@@ -1,0 +1,66 @@
+{% extends "accounts/base.html" %}
+{% load static %}
+{% block title %}Public booking page{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'bookings/settings.css' %}">{% endblock %}
+{% block main_attributes %} class="page-editor"{% endblock %}
+{% block content %}
+    <a href="{% url 'staff_home' %}">← Back to workspace</a>
+    <h1>Public booking page</h1>
+    {% if public_url %}
+        <div class="publication">
+            <div>
+                <strong>Published</strong>
+                <a href="{{ public_url }}" target="_blank" rel="noopener">{{ public_url }}</a>
+            </div>
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="revision" value="{{ profile.revision }}">
+                <button name="action" value="unpublish">Unpublish</button>
+            </form>
+        </div>
+    {% else %}
+        <p class="publication"><strong>Unpublished</strong> Only you can preview this page.</p>
+    {% endif %}
+    <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="revision" value="{{ profile.revision }}">
+        {{ form.non_field_errors }}
+        <fieldset>
+            <legend>Company details</legend>
+            <p>Customers see these details. Use a business contact you’re happy to share publicly.</p>
+            <div class="fields">
+                <div>{{ form.display_name.label_tag }}{{ form.display_name }}{{ form.display_name.errors }}</div>
+                <div>{{ form.contact.label_tag }}{{ form.contact }}{{ form.contact.errors }}</div>
+            </div>
+            {{ form.slug.label_tag }}
+            <div class="address"><span>{{ url_prefix }}</span>{{ form.slug }}</div>
+            {{ form.slug.errors }}
+            <small>Use letters, numbers, hyphens or underscores. Changing this address will break previously shared links.</small>
+            {{ form.service_areas.label_tag }}{{ form.service_areas }}{{ form.service_areas.errors }}
+        </fieldset>
+        <fieldset>
+            <legend>Vehicle types</legend>
+            <p>List the types customers can request. Capacity and description are optional. Leave unused rows blank.</p>
+            {{ types.management_form }}
+            {{ types.non_form_errors }}
+            <div id="offers">
+                {% for option in types %}
+                    {% include "bookings/vehicle_type.html" %}
+                {% endfor %}
+            </div>
+            <template id="blank-offer">
+                {% include "bookings/vehicle_type.html" with option=types.empty_form %}
+            </template>
+            <button type="button" id="add-offer" class="secondary">+ Add vehicle type</button>
+        </fieldset>
+        {% if not public_url %}
+            <p>Save a draft with a name and address. Preview and publication also require service areas, a contact and a vehicle type.</p>
+        {% endif %}
+        <div class="actions">
+            {% if not public_url %}<button name="action" value="draft" class="secondary" formnovalidate>Save draft</button>{% endif %}
+            <button name="action" value="preview" formtarget="_blank" class="secondary">Preview in new tab ↗</button>
+            <button name="action" value="publish">{% if public_url %}Update live page{% else %}Publish page{% endif %}</button>
+        </div>
+    </form>
+    <script src="{% static 'bookings/settings.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,24 @@
+.page-editor { width: min(49rem, calc(100% - 2rem)); margin-block: 2rem; }
+h1 { margin: 1rem 0; letter-spacing: -.04em; }
+.publication, .actions, .address { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
+.publication { justify-content: space-between; padding: 1rem; background: #e3f3eb; border-radius: .6rem; }
+.publication strong { display: block; }
+.publication button, .secondary { background: white; color: #20594a; }
+fieldset { min-width: 0; padding: 0; margin: 2rem 0 1.5rem; border: none; }
+legend { padding: 0; font-weight: 700; font-size: 1.25rem; }
+fieldset p, small { color: #48635a; margin: .25rem 0 0; }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+label { margin: 1rem 0 .35rem; font-size: .92rem; }
+.address input { flex: 1 1 14rem; min-width: 0; }
+.offer { background: #f3f7f5; border: 1px solid #dce7e0; border-radius: .6rem; padding: 0 1rem .8rem; margin-block: 1rem; }
+.remove { display: flex; align-items: center; gap: .5rem; font-weight: 400; }
+.remove input { width: 1rem; height: 1rem; }
+button { width: auto; font-weight: 600; }
+button:hover { box-shadow: 0 0 0 2px #9acaba; }
+.actions { justify-content: end; padding-top: 1.25rem; border-top: 1px solid #dce7e0; }
+[role="status"] { padding: .75rem; background: #e3f3eb; }
+@media (max-width: 38rem) {
+    .fields { grid-template-columns: 1fr; gap: 0; }
+    .actions button, .publication form, button { width: 100%; }
+    .address { gap: .25rem; }
+}

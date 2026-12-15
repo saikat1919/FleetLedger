@@ -1,0 +1,54 @@
+header, main { max-width: 61rem; }
+main {
+    display: grid;
+    grid-template-columns: 42% minmax(0, 1fr);
+    margin: 1rem auto 3rem;
+    background: white;
+    border: 1px solid #d4e2d9;
+    border-radius: 1.5rem;
+    overflow: hidden;
+}
+.intro, .content { padding: clamp(1.25rem, 4vw, 3rem); }
+.intro { background: #dcefe3; display: flex; flex-direction: column; }
+.intro img { width: 100%; height: auto; margin-top: auto; padding-top: 1.25rem; }
+.intro p { margin-bottom: 0; }
+.sign-out { justify-self: start; margin-top: 1rem; color: inherit; border-color: #92aa9f; }
+.content { align-self: center; }
+.content > :last-child { margin-bottom: 0; }
+.booking-search { grid-template-columns: 1fr auto; margin: 1.25rem 0; }
+.booking-search label { grid-column: 1 / -1; }
+.booking-search input[type="search"] { margin: 0; }
+.booking-card { border-top: 1px solid #d4e2d9; padding: 1rem 0; }
+.booking-card h2 { margin-top: .4rem; }
+.booking-card p { margin: 0 0 .6rem; }
+.content > .button:first-child { margin: 0 0 1.25rem; }
+h1 { font-size: clamp(2rem, 4vw, 3rem); }
+h2 { font-size: 1.5rem; }
+form { display: grid; gap: .5rem; }
+label, summary { font-size: .93rem; font-weight: 600; }
+input:not([type="checkbox"]) {
+    width: 100%;
+    min-width: 0;
+    padding: .64rem .8rem;
+    border: 1px solid #92aa9f;
+    border-radius: .5rem;
+    font: inherit;
+    color: inherit;
+    margin-bottom: .35rem;
+}
+details { margin: .5rem 0; }
+summary, button { cursor: pointer; }
+small, .helptext { color: #4b645b; font-size: .86rem; }
+.helptext ul { display: block; margin: 0 0 .5rem; }
+.helptext li { border: 0; padding: 0; }
+[role="status"] { background: #e3f3eb; border-radius: .5rem; padding: .8rem; }
+.check { display: flex; align-items: start; gap: .5rem; font-weight: 400; }
+.check input { flex: none; width: 1rem; height: 1rem; accent-color: #14513e; }
+.button { justify-content: center; width: 100%; margin-top: .65rem; border: none; }
+.errorlist { display: block; margin: 0; }
+.errorlist li { border: 0; padding: 0; color: #9a251e; font-size: .9rem; }
+@media (max-width: 45rem) {
+    main { grid-template-columns: 1fr; }
+    .intro img { display: none; }
+    .intro p { margin-top: .5rem; }
+}

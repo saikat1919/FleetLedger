@@ -49,17 +49,18 @@ class ActivityTests(TestCase):
         self.assertNotContains(page, "Truck A")
         self.assertIn("no-store", page["Cache-Control"])
 
-    def test_local_recording_day_and_link_to_correction(self):
+    @patch("django.utils.timezone.now")
+    def test_local_recording_day_and_link_to_correction(self, clock):
         day = date(2026, 1, 10)
         operating_day = day - timedelta(days=3)
         url = reverse("operations:save_income", args=[self.truck.pk])
         data = {"date": operating_day, "status": "income", "amount": "80.00", "action": "add"}
-        with patch("django.utils.timezone.now", return_value=datetime(2026, 1, 10, 4, 59, tzinfo=timezone.utc)):
-            self.client.post(url, data)
+        clock.return_value = datetime(2026, 1, 10, 4, 59, tzinfo=timezone.utc)
+        self.client.post(url, data)
         entry = self.truck.daily_incomes.get()
-        with patch("django.utils.timezone.now", return_value=datetime(2026, 1, 10, 5, 0, tzinfo=timezone.utc)):
-            self.client.post(url, {**data, "action": "correct", "amount": "100", "version": f"{entry.pk}-1",
-                                   "reason": "Checked receipt"})
+        clock.return_value += timedelta(minutes=1)
+        self.client.post(url, {**data, "action": "correct", "amount": "100", "version": f"{entry.pk}-1",
+                               "reason": "Checked receipt"})
         page = self.client.get(self.url, {"date": day, "area": "vehicles"})
         self.assertContains(page, "Income corrected")
         self.assertContains(page, "00:00:00")
