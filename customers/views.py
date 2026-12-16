@@ -15,7 +15,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from bookings.forms import BookingSearchForm
 from bookings.models import Booking, BookingQuote, CompanyBookingProfile
 from bookings.quotes import expire_quotes
-from .forms import CustomerPasswordChangeForm, ProfileForm, RegistrationForm, SignInForm
+from .forms import CustomerPasswordChangeForm, ProfileForm, RegistrationForm
 from .models import CustomerAccount
 from .sessions import current_customer, end_session, start_session
 from .terms import TERMS_VERSION
@@ -79,7 +79,7 @@ def register(request):
 
     return render(request, "customers/register.html", {
         "form": form, "page": page, "terms_version": TERMS_VERSION,
-        "login_url": account_url("customers:login", request, page),
+        "login_url": account_url("staff_login", request, page),
     })
 
 
@@ -88,7 +88,7 @@ def register(request):
 def registered(request):
     page = company_page(request)
     return render(request, "customers/registered.html", {
-        "page": page, "login_url": account_url("customers:login", request, page),
+        "page": page, "login_url": account_url("staff_login", request, page),
     })
 
 
@@ -101,45 +101,10 @@ def after_sign_in(request, page):
 
 
 @never_cache
-@sensitive_post_parameters()
-@require_http_methods(["GET", "POST"])
-def sign_in(request):
-    page = company_page(request)
-    if current_customer(request):
-        return after_sign_in(request, page)
-
-    form = SignInForm(request.POST if request.method == "POST" else None)
-    if request.method == "POST" and form.is_valid():
-        email = form.cleaned_data["email"].lower()
-        password = form.cleaned_data["password"]
-        key = attempt_key(request, "login", email)
-        if cache.get(key, 0) >= 5:
-            return render(request, "customers/limited.html", {"page": page, "login": True}, status=429)
-
-        customer = CustomerAccount.objects.filter(email=email).first()
-        if not customer:
-            # Keep password hashing time similar for unknown addresses.
-            make_password(password)
-        elif customer.check_password(password) and customer.is_active:
-            cache.delete(key)
-            customer.last_login = timezone.now()
-            customer.save(update_fields=["last_login"])
-            start_session(request, customer)
-            return after_sign_in(request, page)
-
-        count_attempt(key)
-        form.add_error(None, "The email or password is incorrect.")
-
-    return render(request, "customers/login.html", {
-        "form": form, "page": page, "register_url": account_url("customers:register", request, page),
-    })
-
-
-@never_cache
 @require_POST
 def sign_out(request):
     end_session(request)
-    return redirect("customers:login")
+    return redirect("staff_login")
 
 
 @never_cache
@@ -147,7 +112,7 @@ def sign_out(request):
 def my_bookings(request):
     customer = current_customer(request)
     if not customer:
-        return redirect("customers:login")
+        return redirect("staff_login")
     expire_quotes(customer.bookings.all())
     view = request.GET.get("view", "all")
     if view not in ("active", "history"):
@@ -172,7 +137,7 @@ def my_bookings(request):
 def notifications(request):
     customer = current_customer(request)
     if not customer:
-        return redirect("customers:login")
+        return redirect("staff_login")
     expire_quotes(customer.bookings.all())
     unread_only = request.GET.get("unread") == "1"
     unread = customer.unread_notifications
@@ -191,7 +156,7 @@ def notifications(request):
 def mark_read(request, pk, mark_all=False):
     customer = current_customer(request)
     if not customer:
-        return redirect("customers:login")
+        return redirect("staff_login")
     notice = get_object_or_404(customer.notifications, pk=pk)
     unread = customer.unread_notifications
     if mark_all:
@@ -208,7 +173,7 @@ def mark_read(request, pk, mark_all=False):
 def profile(request):
     customer = current_customer(request)
     if not customer:
-        return redirect("customers:login")
+        return redirect("staff_login")
 
     page = company_page(request)
     form = ProfileForm(
@@ -232,7 +197,7 @@ def profile(request):
 def change_password(request):
     customer = current_customer(request)
     if not customer:
-        return redirect("customers:login")
+        return redirect("staff_login")
 
     form = CustomerPasswordChangeForm(customer, request.POST if request.method == "POST" else None)
     if request.method == "POST" and form.is_valid():
@@ -243,7 +208,7 @@ def change_password(request):
         ).update(password=customer.password)
         if not updated:
             end_session(request)
-            return redirect("customers:login")
+            return redirect("staff_login")
         start_session(request, customer)
         messages.success(request, "Your password has been changed.")
         return redirect("customers:my_bookings")

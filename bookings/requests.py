@@ -40,7 +40,7 @@ def save_request(form, customer, page, submission_id):
 def request_vehicle(request, slug):
     customer = current_customer(request)
     if not customer:
-        return redirect(reverse("customers:login", query={"company": slug, "request_vehicle": 1}))
+        return redirect(reverse("staff_login", query={"company": slug, "request_vehicle": 1}))
 
     # One form has one submission ID, even when reviewed or submitted twice.
     draft = {"id": uuid.uuid4().hex, "customer": customer.pk, "slug": slug}
@@ -113,7 +113,7 @@ def shipment_form(request, customer, page, draft, action):
 def detail(request, reference):
     customer = current_customer(request)
     if not customer:
-        return redirect("customers:login")
+        return redirect("staff_login")
     expire_quotes(customer.bookings.all())
     bookings = customer.bookings.filter(reference=reference)
     booking = get_object_or_404(bookings.select_related("company").prefetch_related("quotes", "changes", "events", "payments"))

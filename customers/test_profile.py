@@ -18,7 +18,7 @@ class CustomerProfileTests(TestCase):
         cls.company = Company.objects.create(name="River Transport")
 
     def setUp(self):
-        self.login = reverse("customers:login")
+        self.login = reverse("staff_login")
         self.profile = reverse("customers:profile")
         self.bookings = reverse("customers:my_bookings")
         self.data = {"full_name": "Sam Ahmed", "phone": "+880 1800-123456"}

@@ -1,0 +1,134 @@
+{% extends "accounts/base.html" %}
+{% load static %}
+{% block title %}{{ title }}{% endblock %}
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'accounts/dashboard.css' %}">
+    <link rel="stylesheet" href="{% static 'accounts/platform.css' %}">
+{% endblock %}
+{% block header %}
+    <aside class="sidebar">
+        <a class="brand" href="{% url 'admin:index' %}"><span aria-hidden="true"></span>FleetLedger</a>
+        <input type="checkbox" id="menu-toggle" aria-controls="platform-menu">
+        <label for="menu-toggle">Menu</label>
+        <nav id="platform-menu" aria-label="Platform administration">
+            <a href="{% url 'admin:index' %}" aria-current="page">Overview</a>
+            <h2>Companies</h2>
+            <a href="{% url 'admin:accounts_company_changelist' %}">All companies</a>
+            <a href="{% url 'admin:accounts_company_add' %}">Add company</a>
+            <a href="{% url 'admin:accounts_company_changelist' %}?is_active__exact=0">Suspended companies</a>
+            <h2>Customers</h2>
+            <a href="{% url 'admin:customers_customeraccount_changelist' %}">Customer accounts</a>
+            <a href="{% url 'admin:customers_customeraccount_changelist' %}?state__exact=disabled">Disabled accounts</a>
+            <div class="account">
+                <strong>{{ user.username }}</strong>
+                <span>{{ user.get_role_display }}</span>
+                <a href="{% url 'staff_password_change' %}">Change password</a>
+                <form action="{% url 'admin:logout' %}" method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{% url 'staff_login' %}">
+                    <button>Sign out</button>
+                </form>
+            </div>
+        </nav>
+    </aside>
+{% endblock %}
+{% block main_attributes %} class="workspace platform"{% endblock %}
+{% block content %}
+    {% url 'admin:accounts_company_changelist' as company_list %}
+    {% url 'admin:customers_customeraccount_changelist' as customer_list %}
+    <div class="heading">
+        <div>
+            <p>Administration</p>
+            <h1>Platform overview</h1>
+        </div>
+        <a class="add-company" href="{% url 'admin:accounts_company_add' %}">+ Add company</a>
+    </div>
+
+    <dl class="metrics">
+        <div class="profit">
+            <dt><a href="{{ company_list }}">All companies</a></dt>
+            <dd>{{ companies.total }}</dd>
+        </div>
+        <div>
+            <dt><a href="{{ company_list }}?is_active__exact=1">Active companies</a></dt>
+            <dd>{{ companies.active }}</dd>
+        </div>
+        <div>
+            <dt><a href="{{ company_list }}?is_active__exact=0">Suspended companies</a></dt>
+            <dd>{{ companies.suspended }}</dd>
+        </div>
+        <div>
+            <dt><a href="{{ customer_list }}">Customer accounts</a></dt>
+            <dd>{{ customers.total }}</dd>
+        </div>
+    </dl>
+
+    <div class="panels">
+        <div class="platform-tools">
+            <section class="panel fleet">
+                <div class="panel-title">
+                    <h2>Newest companies</h2>
+                    <a href="{{ company_list }}">View all →</a>
+                </div>
+                {% if companies.total %}
+                    <form class="lookup" action="{{ company_list }}" method="get" role="search" aria-label="Companies">
+                        <input type="search" name="q" placeholder="Company name" aria-label="Company name" required>
+                        <button>Search</button>
+                    </form>
+                    <table>
+                        <thead>
+                            <tr><th scope="col">Company</th><th scope="col">Currency</th><th scope="col">Status</th><th scope="col">Settings</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for company in latest_companies %}
+                                <tr>
+                                    <th scope="row">{{ company.name }}<small>#{{ company.pk }} · {{ company.time_zone }}</small></th>
+                                    <td data-label="Currency">{{ company.currency }}</td>
+                                    <td data-label="Status">
+                                        {% if company.is_active %}
+                                            <span class="pending active">Active</span>
+                                        {% else %}
+                                            <span class="pending">Suspended</span>
+                                        {% endif %}
+                                    </td>
+                                    <td><a href="{% url 'admin:accounts_company_change' company.pk %}" aria-label="Manage {{ company.name }}">Manage →</a></td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% else %}
+                    <p>Add your first company to set up its administrator and access permissions.</p>
+                {% endif %}
+            </section>
+
+            <section class="panel customer-access">
+                <div class="panel-title">
+                    <h2>Customer access</h2>
+                    <a href="{{ customer_list }}">View all →</a>
+                </div>
+                <p>
+                    <a href="{{ customer_list }}?state__exact=active">{{ customers.active }} active</a>
+                    ·
+                    <a href="{{ customer_list }}?state__exact=disabled">{{ customers.disabled }} disabled</a>
+                </p>
+                <form class="lookup" action="{{ customer_list }}" method="get" role="search" aria-label="Customers">
+                    <input type="search" name="q" placeholder="Customer ID or full email" aria-label="Customer ID or full email" required>
+                    <button>Search</button>
+                </form>
+            </section>
+        </div>
+
+        <section class="panel progress">
+            <h2>AI permissions</h2>
+            <p>Active companies with permission to use each feature.</p>
+            {% for label, count in ai_permissions %}
+                <div>
+                    <label for="feature-{{ forloop.counter }}">{{ label }}</label>
+                    <span>{{ count }} / {{ companies.active }}</span>
+                </div>
+                <progress id="feature-{{ forloop.counter }}" value="{{ count }}" max="{{ companies.active|default:1 }}"></progress>
+            {% endfor %}
+            <p>Open a company’s settings to change permissions or review usage.</p>
+        </section>
+    </div>
+{% endblock %}

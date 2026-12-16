@@ -1,4 +1,4 @@
-{% extends "bookings/shipment_base.html" %}
+{% extends "customers/dashboard.html" %}
 {% load tz %}
 {% block title %}{{ booking.reference }}{% endblock %}
 {% block content %}
@@ -9,7 +9,6 @@
         {% if booking.company.is_active and booking.needs_recovery %}
             <p role="status">The company is reviewing your booking after a service disruption.</p>
         {% endif %}
-        {% for message in messages %}<p role="alert">{{ message }}</p>{% endfor %}
         {% if booking.status == "delivery_failed" %}
             <section>
                 <h2>Delivery failed</h2>

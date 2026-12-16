@@ -50,7 +50,7 @@ def cancel_booking(booking, now, actor=None):
 def customer_change(request, reference):
     customer = current_customer(request)
     if not customer:
-        return redirect("customers:login")
+        return redirect("staff_login")
     bookings = customer.bookings.filter(reference=reference)
     expire_quotes(bookings)
     booking = get_object_or_404(bookings.select_for_update().select_related("company"))

@@ -41,6 +41,9 @@ class Company(models.Model):
     quote_ai_enabled = models.BooleanField(default=False)
     progress_interval_minutes = models.PositiveIntegerField(default=60)
 
+    class Meta:
+        verbose_name_plural = "companies"
+
     def __str__(self):
         return self.name
 

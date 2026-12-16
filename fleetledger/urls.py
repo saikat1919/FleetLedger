@@ -1,7 +1,8 @@
-from django.contrib.auth.views import LoginView, LogoutView
+from django.contrib.auth.views import LogoutView
 from django.urls import include, path
 
 from accounts.admin import platform_admin
+from accounts.login import sign_in
 from accounts import activity, views
 from operations import company_finance, explanations, reports, transactions
 
@@ -24,7 +25,7 @@ urlpatterns = [
     path("managers/", views.manage_managers, name="manage_managers"),
     path("managers/<int:manager_id>/reset-password/", views.reset_manager_password, name="reset_manager_password"),
     path("password/change/", views.change_staff_password, name="staff_password_change"),
-    path("login/", LoginView.as_view(template_name="accounts/login.html"), name="staff_login"),
+    path("login/", sign_in, name="staff_login"),
     path("logout/", LogoutView.as_view(), name="staff_logout"),
     path("admin/", platform_admin.urls),
 ]

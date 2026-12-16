@@ -23,7 +23,7 @@
                 </form>
             {% elif not preview %}
                 <a class="register" href="{% url 'customers:register' %}?company={{ slug }}">Create account</a>
-                <a href="{% url 'customers:login' %}?company={{ slug }}">Sign in</a>
+                <a href="{% url 'staff_login' %}?company={{ slug }}">Sign in</a>
             {% endif %}
         </nav>
     </header>

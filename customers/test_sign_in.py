@@ -24,7 +24,7 @@ class CustomerSignInTests(TestCase):
 
     def setUp(self):
         self.addCleanup(cache.clear)
-        self.login = reverse("customers:login")
+        self.login = reverse("staff_login")
         self.logout = reverse("customers:logout")
         self.bookings = reverse("customers:my_bookings")
         self.change = reverse("customers:change_password")
@@ -82,7 +82,7 @@ class CustomerSignInTests(TestCase):
         unknown = {**self.credentials, "email": "unknown@example.com"}
         for data in [unknown, wrong, wrong, wrong, wrong, wrong]:
             response = self.client.post(self.login, data)
-            self.assertContains(response, "The email or password is incorrect.")
+            self.assertContains(response, "The username, email or password is incorrect.")
             self.assertNotContains(response, data["password"])
         result = self.client.post(self.login, {**self.credentials, "email": "sam@example.com"})
         self.assertContains(result, "Return to sign in", status_code=429)
@@ -95,17 +95,18 @@ class CustomerSignInTests(TestCase):
         CustomerAccount.objects.update(state=CustomerAccount.State.DISABLED)
         self.assertRedirects(self.client.get(self.bookings), self.login)
         self.assertRedirects(self.client.post(self.change, self.password_data), self.login)
-        self.assertContains(self.client.post(self.login, self.credentials), "The email or password is incorrect.")
+        self.assertContains(self.client.post(self.login, self.credentials), "The username, email or password is incorrect.")
         self.assertNotIn("customer_id", self.client.session)
 
-    def test_staff_session_does_not_grant_customer_access(self):
+    def test_customer_sign_in_replaces_staff_session(self):
         manager = User.objects.create_user(username="staff", company=self.company)
         self.client.force_login(manager)
         self.assertRedirects(self.client.get(self.bookings), self.login)
         self.assertRedirects(self.client.post(self.change, self.password_data), self.login)
         self.assertRedirects(self.client.post(self.login, self.credentials), self.bookings)
+        self.assertNotIn("_auth_user_id", self.client.session)
         self.assertRedirects(self.client.post(self.logout), self.login)
-        self.assertEqual(self.client.session["_auth_user_id"], str(manager.pk))
+        self.assertNotIn("_auth_user_id", self.client.session)
         self.assertNotIn("customer_id", self.client.session)
 
     def test_password_change_keeps_this_session_and_ends_others_without_email(self):
@@ -116,7 +117,7 @@ class CustomerSignInTests(TestCase):
         self.assertRedirects(result, self.bookings)
         self.assertContains(result, "Your password has been changed.")
         self.assertRedirects(other.get(self.bookings), self.login)
-        self.assertContains(other.post(self.login, self.credentials), "The email or password is incorrect.")
+        self.assertContains(other.post(self.login, self.credentials), "The username, email or password is incorrect.")
         updated = {**self.credentials, "password": self.password_data["new_password1"]}
         self.assertRedirects(other.post(self.login, updated), self.bookings)
         self.assertFalse(mail.outbox)

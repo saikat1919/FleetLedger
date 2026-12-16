@@ -5,12 +5,6 @@ from django.contrib.auth.password_validation import validate_password
 from .models import CustomerAccount
 
 
-class SignInForm(forms.Form):
-    email = forms.EmailField(max_length=254, widget=forms.EmailInput(attrs={"autocomplete": "username"}))
-    password = forms.CharField(strip=False, max_length=128,
-                               widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}))
-
-
 class CustomerPasswordChangeForm(PasswordChangeForm):
     def clean_new_password1(self):
         password = self.cleaned_data["new_password1"]

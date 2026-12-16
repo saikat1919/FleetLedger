@@ -48,7 +48,7 @@ class LocalSessionTests(TestCase):
 
     def test_platform_admin_uses_the_same_session_setup(self):
         User.objects.create_superuser(username="platform", password=self.password)
-        login = reverse("admin:login")
+        login = reverse("staff_login")
         page = self.client.get(login)
         response = self.client.post(login, {
             "username": "platform", "password": self.password,

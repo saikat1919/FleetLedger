@@ -30,7 +30,7 @@ class BookingRequestTests(TestCase):
     def setUp(self):
         self.url = reverse("bookings:request", args=["river"])
         self.dashboard = reverse("customers:my_bookings")
-        self.login = reverse("customers:login")
+        self.login = reverse("staff_login")
         self.client.post(self.login, self.credentials)
         self.start = (timezone.now() + timedelta(days=2)).astimezone(ZoneInfo(self.company.time_zone))
         self.start = self.start.replace(hour=9, minute=0, second=0, microsecond=0)

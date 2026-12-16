@@ -79,7 +79,7 @@ def record_payment(booking, data, customer=None, admin=None):
 def checkout(request, reference):
     customer = current_customer(request)
     if not customer:
-        return redirect("customers:login")
+        return redirect("staff_login")
     booking = delivered_booking(customer.bookings, reference)
     if not booking.company.is_active:
         raise PermissionDenied
@@ -111,7 +111,7 @@ def checkout(request, reference):
 def payment_receipt(request, receipt):
     customer = current_customer(request)
     if not customer:
-        return redirect("customers:login")
+        return redirect("staff_login")
     payment = get_object_or_404(MockPayment.objects.select_related("booking"), reference=receipt,
                                 booking__customer=customer, booking__status=Booking.Status.DELIVERED)
     return render(request, "bookings/payment_receipt.html", {

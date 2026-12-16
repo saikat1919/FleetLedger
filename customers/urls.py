@@ -1,12 +1,13 @@
 from django.urls import path
 
+from accounts.login import legacy_login
 from . import views
 
 app_name = "customers"
 urlpatterns = [
     path("register/", views.register, name="register"),
     path("registered/", views.registered, name="registered"),
-    path("login/", views.sign_in, name="login"),
+    path("login/", legacy_login, name="login"),
     path("logout/", views.sign_out, name="logout"),
     path("bookings/", views.my_bookings, name="my_bookings"),
     path("notifications/", views.notifications, name="notifications"),

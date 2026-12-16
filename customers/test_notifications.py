@@ -18,7 +18,7 @@ class NotificationTests(QuoteTestCase):
         self.browser = self.customer_browser()
         self.inbox = reverse("customers:notifications")
         self.dashboard = reverse("customers:my_bookings")
-        self.login = reverse("customers:login")
+        self.login = reverse("staff_login")
 
     def test_quote_revision_and_expiry_each_appear_once(self):
         self.assertContains(self.browser.get(self.inbox), "No notifications yet")

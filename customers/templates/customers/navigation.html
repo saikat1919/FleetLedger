@@ -1,3 +1,3 @@
-<a href="{% url 'customers:my_bookings' %}{% if page %}?company={{ page.slug }}{% endif %}">My bookings</a>
+<a href="{% url 'customers:my_bookings' %}{% if page %}?company={{ page.slug }}{% endif %}"{% if request.resolver_match.view_name == "customers:my_bookings" %} aria-current="page"{% endif %}>My bookings</a>
 {% include "customers/notification_link.html" with company_slug=page.slug %}
 <a href="{% url 'customers:profile' %}{% if page %}?company={{ page.slug }}{% endif %}">Profile</a>

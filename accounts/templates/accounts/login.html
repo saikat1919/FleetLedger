@@ -1,14 +1,47 @@
 {% extends "accounts/base.html" %}
-{% block title %}Staff sign-in{% endblock %}
+{% load static %}
+{% block title %}Sign in{% endblock %}
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'accounts/dashboard.css' %}">
+    <link rel="stylesheet" href="{% static 'accounts/platform.css' %}">
+{% endblock %}
+{% block header %}{% endblock %}
+{% block main_attributes %} class="platform-login"{% endblock %}
 {% block content %}
-    <h1>Staff sign-in</h1>
+    <div class="login-banner">
+        <div class="brand"><span aria-hidden="true"></span>FleetLedger</div>
+        <svg viewBox="0 0 440 106" aria-hidden="true" fill="none">
+            <path fill="#205148" d="M0 60h33V43h24v17h18V28h33v37h14V51h45v26h94V50h17V26h27v42h20V39h32v12h16V17h30v47h37v42H0Z"/>
+            <path stroke="#73bda4" stroke-width="2" stroke-dasharray="5 6" d="M49 68h38c42 0 20-52 66-52h78c49 0 47 53 98 53h56"/>
+            <g stroke="#9ee6bf" stroke-width="3" fill="#123b34">
+                <circle cx="49" cy="68" r="6"/><circle cx="385" cy="69" r="6"/>
+            </g>
+            <path d="M0 90h440" stroke="#78ad99" stroke-width="2"/>
+            <path fill="#9ee6bf" d="M154 36h88v46h-88z"/>
+            <path fill="#f2f9f4" d="M246 48h24l16 20v14h-40z"/>
+            <path fill="#205148" d="M252 54h15l10 13h-25z"/>
+            <path stroke="#205148" stroke-width="5" d="M190 50h23m-26 9h17m-20 9h23"/>
+            <g stroke="#123b34" stroke-width="6" fill="#eaf6ef">
+                <circle cx="175" cy="82" r="8"/><circle cx="263" cy="82" r="8"/>
+            </g>
+        </svg>
+    </div>
     <form method="post">
         {% csrf_token %}
-        {{ form.non_field_errors }}
+        <h1>Sign in to FleetLedger</h1>
+        {% if page %}
+            <p>Continue with <strong>{{ page.display_name }}</strong>.</p>
+        {% else %}
+            <p>Use your username or customer email.</p>
+        {% endif %}
+        {% if form.non_field_errors %}
+            <div role="alert">{{ form.non_field_errors }}</div>
+        {% endif %}
         {% for field in form %}
             <p>{{ field.label_tag }} {{ field }} {{ field.errors }}</p>
         {% endfor %}
         <input type="hidden" name="next" value="{{ next }}">
-        <button type="submit">Sign in</button>
+        <button>Sign in</button>
+        <a href="{{ register_url }}">Create a customer account</a>
     </form>
 {% endblock %}

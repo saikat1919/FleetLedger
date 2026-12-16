@@ -1,13 +1,13 @@
-{% extends "customers/base.html" %}
+{% extends "customers/dashboard.html" %}
 {% load tz %}
 {% block title %}Notifications{% endblock %}
-{% block heading %}Notifications{% endblock %}
-{% block intro %}
+{% block content %}
+    <div class="heading">
+        <div><p>Customer account</p><h1>Notifications</h1></div>
+    </div>
     <p>Updates from all your transport companies appear here, newest first.</p>
     <p>Marking a notice as read keeps it in All notifications and on the booking timeline.</p>
-{% endblock %}
-{% block content %}
-    <div data-live-bookings>
+    <div class="panel" data-live-bookings>
         <div class="notice-tools" data-version="{{ notices.paginator.count }}-{{ notices.number }}-{{ through|default:0 }}">
             <div class="notice-tabs" aria-label="Filter notifications">
                 <a href="{% url 'customers:notifications' %}{% if page %}?company={{ page.slug }}{% endif %}" {% if not unread_only %}aria-current="page"{% endif %}>All notifications</a>

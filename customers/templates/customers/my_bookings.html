@@ -1,108 +1,105 @@
-{% extends "customers/base.html" %}
+{% extends "customers/dashboard.html" %}
 {% load tz %}
 {% block title %}My bookings{% endblock %}
-{% block heading %}My bookings{% endblock %}
-{% block intro %}
-    <p>Signed in as <strong>{{ customer.full_name }}</strong><br>{{ customer.email }}</p>
-    <p><a href="{% url 'customers:change_password' %}">Change password</a></p>
-    <form method="post" action="{% url 'customers:logout' %}">
-        {% csrf_token %}
-        <button class="sign-out">Sign out</button>
-    </form>
-    <aside class="notice-preview" data-notice-preview>
-        <h2>Latest unread</h2>
-        {% for notice in recent_notices %}
-            <article>
-                <a href="{% url 'bookings:detail' notice.booking.reference %}">{{ notice.booking.company_name }} · {{ notice.booking.reference }}</a>
-                <p>{% if notice.corrects_id %}Correction · {% endif %}{{ notice.message|truncatechars:95 }}</p>
-            </article>
-        {% empty %}
-            <p>No unread notifications.</p>
-        {% endfor %}
-        <a href="{% url 'customers:notifications' %}{% if page %}?company={{ page.slug }}{% endif %}">View all notifications →</a>
-    </aside>
-{% endblock %}
 {% block content %}
-    {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
-    {% if page %}
-        <a class="button" href="{% url 'bookings:request' page.slug %}">Request a vehicle from {{ page.display_name }}</a>
-    {% endif %}
-    <nav class="booking-tabs" aria-label="Booking lists">
-        <a href="{% querystring view='all' status=None p=None %}" {% if view == "all" %}aria-current="page"{% endif %}>All bookings</a>
-        <a href="{% querystring view='active' status=None p=None %}" {% if view == "active" %}aria-current="page"{% endif %}>Active</a>
-        <a href="{% querystring view='history' status=None p=None %}" {% if view == "history" %}aria-current="page"{% endif %}>History</a>
-    </nav>
-    <form method="get" class="booking-search">
-        {% if page %}<input type="hidden" name="company" value="{{ page.slug }}">{% endif %}
-        <input type="hidden" name="view" value="{{ view }}">
-        {{ form.as_div }}
-        <button>Search</button>
-        <a href="{% querystring view=view reference=None status=None p=None %}">Reset filters</a>
-    </form>
-    <div data-live-bookings>
-    <p data-version="{{ bookings.number }}-{{ bookings.paginator.count }}">{{ bookings.paginator.count }} booking{{ bookings.paginator.count|pluralize }}</p>
-    {% for booking in bookings %}
-        {% timezone booking.time_zone %}
-            <article class="booking-card" data-version="{{ booking.reference }}-{{ booking.review_revision }}-{{ booking.company.is_active }}">
-                <p class="eyebrow">{{ booking.company_name }} · {{ booking.get_status_display }}</p>
-                <h2>{{ booking.pickup_area }} → {{ booking.delivery_area }}</h2>
-                {% if view == "history" %}
-                    <p>Requested {{ booking.requested_at|date:"j M Y, g:i A" }} ({{ booking.time_zone }})</p>
-                {% endif %}
-                {% if booking.status == "delivery_failed" %}
-                    <p>{{ booking.failure.failed_at|date:"j M Y, g:i A" }} ({{ booking.time_zone }}) · {{ booking.failure.reason }}</p>
-                    <p>Contact {{ booking.company_contact }} about the goods.</p>
-                {% elif booking.status == "delivered" %}
-                    <p>Received by {{ booking.delivery.receiver_name }} · {{ booking.delivery.handed_over_at|date:"j M Y, g:i A" }} ({{ booking.time_zone }})</p>
-                    {% include "bookings/customer_payment.html" %}
-                {% elif booking.status == "confirmed" or booking.is_active_trip %}
-                    {% include "bookings/tracking.html" %}
-                    {% with agreed=booking.agreed_quote %}
-                        <p>Confirmed pickup · {{ agreed.pickup_start|date:"j M Y, g:i A" }} – {{ agreed.pickup_end|date:"j M Y, g:i A" }} ({{ booking.time_zone }})</p>
-                        <p>{{ agreed.vehicle_type }} · {{ agreed.amount|floatformat:2 }} {{ agreed.currency }}</p>
-                    {% endwith %}
-                {% elif booking.status != "cancelled" %}
-                    <p>Requested pickup · {{ booking.pickup_start|date:"j M Y, g:i A" }} – {{ booking.pickup_end|date:"j M Y, g:i A" }} ({{ booking.time_zone }})</p>
-                {% endif %}
-                {% if not booking.company.is_active %}
-                    <p>Company service is unavailable. Contact {{ booking.company_contact }} for assistance.</p>
-                {% elif booking.needs_recovery %}
-                    <p>The company is reviewing your booking after a service disruption.</p>
-                {% endif %}
-                {% with latest=booking.quotes.all.0 %}
-                    {% if booking.pending_cancellation %}
-                        <p>Cancellation pending · Your reservation is still held.</p>
-                    {% elif booking.pending_reschedule %}
-                        {% if latest.status == "open" %}
-                            <p><strong>{% if booking.company.is_active %}Review proposed change{% else %}Proposed change{% endif %}</strong> · Expires {{ latest.expires_at|date:"j M Y, g:i A" }} ({{ booking.time_zone }})</p>
-                        {% else %}<p>Reschedule requested</p>{% endif %}
-                    {% elif latest.status == "unavailable" and booking.status == "requested" %}
-                        <p>Availability changed. The company needs to review your request again.</p>
-                    {% elif latest.status == "open" %}
-                        <p><strong>Quote {{ latest.revision }} · {{ latest.amount|floatformat:2 }} {{ latest.currency }}</strong><br>
-                            Expires {{ latest.expires_at|date:"j M Y, g:i A" }} ({{ booking.time_zone }})</p>
-                    {% elif latest.status == "expired" and booking.status == "requested" %}
-                        <p>The quote expired. Your request is back with the company.</p>
-                    {% endif %}
-                {% endwith %}
-                <a href="{% url 'bookings:detail' booking.reference %}">{% if booking.status == "quoted" and booking.company.is_active %}Review quote for{% elif booking.status == "delivered" %}View delivery confirmation for{% else %}View booking{% endif %} {{ booking.reference }}</a>
-            </article>
-        {% endtimezone %}
-    {% empty %}
-        {% if form.reference.value or form.status.value %}
-            <p>No matching bookings. <a href="{% querystring view='all' reference=None status=None p=None %}">Show all bookings</a></p>
-        {% elif view == "history" %}
-            <p>No past bookings yet. Delivered, failed, cancelled and declined bookings will appear here.</p>
-        {% elif view == "active" %}
-            <p>No active bookings.</p>
-        {% else %}
-            <h2>No bookings yet</h2>
-            {% if not page %}<p>Open the booking link shared by your transport company to get started.</p>{% endif %}
+    <div class="heading">
+        <div><p>Customer account</p><h1>My bookings</h1></div>
+        {% if page %}
+            <a class="button" href="{% url 'bookings:request' page.slug %}">Request a vehicle from {{ page.display_name }}</a>
         {% endif %}
-    {% endfor %}
-    {% if bookings.has_previous %}<a href="{% querystring p=bookings.previous_page_number %}">Previous</a>{% endif %}
-    {% if bookings.has_other_pages %}Page {{ bookings.number }} of {{ bookings.paginator.num_pages }}{% endif %}
-    {% if bookings.has_next %}<a href="{% querystring p=bookings.next_page_number %}">Next</a>{% endif %}
     </div>
-    {% include "bookings/live.html" %}
+    <div class="panels">
+        <section class="panel booking-list">
+            <nav class="booking-tabs" aria-label="Booking lists">
+                <a href="{% querystring view='all' status=None p=None %}" {% if view == "all" %}aria-current="page"{% endif %}>All bookings</a>
+                <a href="{% querystring view='active' status=None p=None %}" {% if view == "active" %}aria-current="page"{% endif %}>Active</a>
+                <a href="{% querystring view='history' status=None p=None %}" {% if view == "history" %}aria-current="page"{% endif %}>History</a>
+            </nav>
+            <form method="get" class="booking-search">
+                {% if page %}<input type="hidden" name="company" value="{{ page.slug }}">{% endif %}
+                <input type="hidden" name="view" value="{{ view }}">
+                {{ form.as_div }}
+                <button>Search</button>
+                <a href="{% querystring view=view reference=None status=None p=None %}">Reset filters</a>
+            </form>
+            <div data-live-bookings>
+            <p data-version="{{ bookings.number }}-{{ bookings.paginator.count }}">{{ bookings.paginator.count }} booking{{ bookings.paginator.count|pluralize }}</p>
+            {% for booking in bookings %}
+                {% timezone booking.time_zone %}
+                    <article class="booking-card" data-version="{{ booking.reference }}-{{ booking.review_revision }}-{{ booking.company.is_active }}">
+                        <p class="eyebrow">{{ booking.company_name }} · {{ booking.get_status_display }}</p>
+                        <h2>{{ booking.pickup_area }} → {{ booking.delivery_area }}</h2>
+                        {% if view == "history" %}
+                            <p>Requested {{ booking.requested_at|date:"j M Y, g:i A" }} ({{ booking.time_zone }})</p>
+                        {% endif %}
+                        {% if booking.status == "delivery_failed" %}
+                            <p>{{ booking.failure.failed_at|date:"j M Y, g:i A" }} ({{ booking.time_zone }}) · {{ booking.failure.reason }}</p>
+                            <p>Contact {{ booking.company_contact }} about the goods.</p>
+                        {% elif booking.status == "delivered" %}
+                            <p>Received by {{ booking.delivery.receiver_name }} · {{ booking.delivery.handed_over_at|date:"j M Y, g:i A" }} ({{ booking.time_zone }})</p>
+                            {% include "bookings/customer_payment.html" %}
+                        {% elif booking.status == "confirmed" or booking.is_active_trip %}
+                            {% include "bookings/tracking.html" %}
+                            {% with agreed=booking.agreed_quote %}
+                                <p>Confirmed pickup · {{ agreed.pickup_start|date:"j M Y, g:i A" }} – {{ agreed.pickup_end|date:"j M Y, g:i A" }} ({{ booking.time_zone }})</p>
+                                <p>{{ agreed.vehicle_type }} · {{ agreed.amount|floatformat:2 }} {{ agreed.currency }}</p>
+                            {% endwith %}
+                        {% elif booking.status != "cancelled" %}
+                            <p>Requested pickup · {{ booking.pickup_start|date:"j M Y, g:i A" }} – {{ booking.pickup_end|date:"j M Y, g:i A" }} ({{ booking.time_zone }})</p>
+                        {% endif %}
+                        {% if not booking.company.is_active %}
+                            <p>Company service is unavailable. Contact {{ booking.company_contact }} for assistance.</p>
+                        {% elif booking.needs_recovery %}
+                            <p>The company is reviewing your booking after a service disruption.</p>
+                        {% endif %}
+                        {% with latest=booking.quotes.all.0 %}
+                            {% if booking.pending_cancellation %}
+                                <p>Cancellation pending · Your reservation is still held.</p>
+                            {% elif booking.pending_reschedule %}
+                                {% if latest.status == "open" %}
+                                    <p><strong>{% if booking.company.is_active %}Review proposed change{% else %}Proposed change{% endif %}</strong> · Expires {{ latest.expires_at|date:"j M Y, g:i A" }} ({{ booking.time_zone }})</p>
+                                {% else %}<p>Reschedule requested</p>{% endif %}
+                            {% elif latest.status == "unavailable" and booking.status == "requested" %}
+                                <p>Availability changed. The company needs to review your request again.</p>
+                            {% elif latest.status == "open" %}
+                                <p><strong>Quote {{ latest.revision }} · {{ latest.amount|floatformat:2 }} {{ latest.currency }}</strong><br>
+                                    Expires {{ latest.expires_at|date:"j M Y, g:i A" }} ({{ booking.time_zone }})</p>
+                            {% elif latest.status == "expired" and booking.status == "requested" %}
+                                <p>The quote expired. Your request is back with the company.</p>
+                            {% endif %}
+                        {% endwith %}
+                        <a href="{% url 'bookings:detail' booking.reference %}">{% if booking.status == "quoted" and booking.company.is_active %}Review quote for{% elif booking.status == "delivered" %}View delivery confirmation for{% else %}View booking{% endif %} {{ booking.reference }}</a>
+                    </article>
+                {% endtimezone %}
+            {% empty %}
+                {% if form.reference.value or form.status.value %}
+                    <p>No matching bookings. <a href="{% querystring view='all' reference=None status=None p=None %}">Show all bookings</a></p>
+                {% elif view == "history" %}
+                    <p>No past bookings yet. Delivered, failed, cancelled and declined bookings will appear here.</p>
+                {% elif view == "active" %}
+                    <p>No active bookings.</p>
+                {% else %}
+                    <h2>No bookings yet</h2>
+                    {% if not page %}<p>Open the booking link shared by your transport company to get started.</p>{% endif %}
+                {% endif %}
+            {% endfor %}
+            {% if bookings.has_previous %}<a href="{% querystring p=bookings.previous_page_number %}">Previous</a>{% endif %}
+            {% if bookings.has_other_pages %}Page {{ bookings.number }} of {{ bookings.paginator.num_pages }}{% endif %}
+            {% if bookings.has_next %}<a href="{% querystring p=bookings.next_page_number %}">Next</a>{% endif %}
+            </div>
+            {% include "bookings/live.html" %}
+        </section>
+        <aside class="panel notice-preview" data-notice-preview>
+            <h2>Latest unread</h2>
+            {% for notice in recent_notices %}
+                <article>
+                    <a href="{% url 'bookings:detail' notice.booking.reference %}">{{ notice.booking.company_name }} · {{ notice.booking.reference }}</a>
+                    <p>{% if notice.corrects_id %}Correction · {% endif %}{{ notice.message|truncatechars:95 }}</p>
+                </article>
+            {% empty %}
+                <p>No unread notifications.</p>
+            {% endfor %}
+            <a href="{% url 'customers:notifications' %}{% if page %}?company={{ page.slug }}{% endif %}">View all notifications →</a>
+        </aside>
+    </div>
 {% endblock %}

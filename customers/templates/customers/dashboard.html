@@ -1,0 +1,31 @@
+{% extends "accounts/base.html" %}
+{% load static %}
+{% block extra_css %}
+    {% if booking %}<link rel="stylesheet" href="{% static 'bookings/shipment.css' %}">{% endif %}
+    <link rel="stylesheet" href="{% static 'accounts/dashboard.css' %}">
+    <link rel="stylesheet" href="{% static 'customers/dashboard.css' %}">
+{% endblock %}
+{% block header %}
+    <aside class="sidebar">
+        <a class="brand" href="{% url 'customers:my_bookings' %}"><span aria-hidden="true"></span>FleetLedger</a>
+        <input type="checkbox" id="menu-toggle" aria-controls="customer-menu">
+        <label for="menu-toggle">Menu</label>
+        <nav id="customer-menu" aria-label="Customer">
+            {% include "customers/navigation.html" %}
+            {% if page %}
+                <h2>Transport company</h2>
+                <a href="{% url 'bookings:public' page.slug %}">{{ page.display_name }}</a>
+            {% endif %}
+            <div class="account">
+                <strong>{{ customer.full_name }}</strong>
+                <span>{{ customer.email }}</span>
+                <a href="{% url 'customers:change_password' %}">Change password</a>
+                <form method="post" action="{% url 'customers:logout' %}">
+                    {% csrf_token %}
+                    <button class="sign-out">Sign out</button>
+                </form>
+            </div>
+        </nav>
+    </aside>
+{% endblock %}
+{% block main_attributes %} class="workspace customer-workspace"{% endblock %}

@@ -59,7 +59,7 @@
 main.workspace {
     margin: 0 0 0 15.5rem;
     width: auto;
-    max-width: 100rem;
+    max-width: none;
     padding: clamp(1.5rem, 3vw, 3.5rem);
     border: 0;
     background: none;

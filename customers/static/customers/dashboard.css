@@ -1,0 +1,67 @@
+.customer-workspace .payment-page { max-width: none; }
+.sidebar .notice-link { display: flex; align-items: center; justify-content: space-between; }
+.notice-count { background: #d4f3df; color: #123b34; padding: .1rem .5rem; border-radius: 1rem; font-size: .8rem; font-weight: 700; }
+[aria-current] .notice-count { background: #175747; color: white; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.eyebrow { margin: 0; font-size: .78rem; font-weight: 700; color: #206647; text-transform: uppercase; letter-spacing: .08em; }
+.button { display: inline-block; background: #165b48; color: white; text-decoration: none; padding: .65rem 1rem; border-radius: .5rem; }
+.button:hover, .booking-search button:hover { background: #114236; }
+.customer-workspace button { width: auto; }
+.customer-workspace [role="status"] { padding: .8rem; background: #dcefe3; border-radius: .5rem; }
+.customer-workspace small { color: #536b64; }
+
+.booking-tabs, .notice-tabs, .notice-actions, .notice-tools {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+.booking-tabs, .notice-tabs { font-weight: 600; }
+.booking-tabs a, .notice-tabs a { text-decoration: none; color: #536b64; }
+.booking-tabs [aria-current], .notice-tabs [aria-current], .booking-tabs a:hover, .notice-tabs a:hover {
+    color: #14513e;
+    text-decoration: underline;
+    text-underline-offset: .4rem;
+}
+.booking-search {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: .75rem;
+    margin: 1.5rem 0 1rem;
+    font-size: .92rem;
+}
+.booking-search div { flex: 1 1 10rem; min-width: 0; }
+.booking-search label { margin-bottom: .3rem; font-size: .85rem; }
+.booking-search select, .booking-search input[type="search"], .booking-search button {
+    height: 2.7rem;
+    border: 1px solid #b9cdc4;
+    border-radius: .5rem;
+    padding: .5rem .75rem;
+}
+.booking-search select { width: 100%; background: white; color: inherit; }
+.booking-search button { background: #165b48; border-color: transparent; padding-inline: 1.25rem; }
+.booking-search a { padding-block: .6rem; }
+.booking-card { border-top: 1px solid #dbe6e0; padding: 1.2rem 0; }
+.booking-card h2 { margin: .35rem 0; font-size: 1.35rem; }
+.booking-card p { margin: 0 0 .5rem; }
+.booking-card > a, .notice-preview a, .notice-actions a { font-weight: 600; }
+.notice-preview { font-size: .9rem; }
+.notice-preview article { border-top: 1px solid #dbe6e0; margin-top: 1rem; padding-top: 1rem; }
+.notice-preview p { margin: .4rem 0 1rem; }
+.notice-tools, .notice-actions { justify-content: space-between; }
+.notice-tools { margin-bottom: 1rem; }
+.notice { padding: 1rem; border-top: 1px solid #d4e2d9; margin: .7rem 0; }
+.notice.unread { border: 0; border-left: .25rem solid #208160; background: #f0f8f3; border-radius: .5rem; }
+.notice p { margin: 0 0 .4rem; }
+.notice-actions { margin-top: .8rem; }
+.notice button, .notice-tools button { font-size: .88rem; color: #14513e; background: white; }
+@media (min-width: 74rem) {
+    .customer-workspace .panels { grid-template-columns: minmax(0, 1fr) minmax(17rem, 29%); }
+    .notice-preview { position: sticky; top: 1.5rem; }
+}
+@media (max-width: 46rem) {
+    .customer-workspace .panel { padding: 1rem; }
+    .booking-search div { flex-basis: 100%; }
+    .booking-tabs { font-size: .92rem; }
+}

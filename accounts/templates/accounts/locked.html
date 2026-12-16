@@ -3,5 +3,6 @@
 {% block content %}
     <h1>Sign-in paused</h1>
     <p>Too many failed attempts. Please try again in 15 minutes.</p>
-    <a href="{% url 'staff_login' %}">Return to sign-in</a>
+    {% url 'staff_login' as default_login %}
+    <a href="{{ login_url|default:default_login }}">Return to sign in</a>
 {% endblock %}

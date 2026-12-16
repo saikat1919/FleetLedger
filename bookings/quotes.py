@@ -137,7 +137,7 @@ def prepare_quote(request, reference, reschedule=False):
 def accept_quote(request, reference, revision):
     customer = current_customer(request)
     if not customer:
-        return redirect("customers:login")
+        return redirect("staff_login")
 
     # SQLite starts this transaction in IMMEDIATE mode. The next writer checks
     # availability only after this reservation and its timeline event commit.
@@ -212,7 +212,7 @@ def accept_quote(request, reference, revision):
 def decline_quote(request, reference, revision):
     customer = current_customer(request)
     if not customer:
-        return redirect("customers:login")
+        return redirect("staff_login")
     requests = customer.bookings.filter(reference=reference)
     expire_quotes(requests)
     booking = get_object_or_404(requests.select_for_update().select_related("company"))

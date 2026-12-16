@@ -1,0 +1,43 @@
+html:root[data-theme], :root {
+    --header-bg: #123b34;
+    --header-color: #d4f3df;
+    --accent: white;
+    --breadcrumbs-bg: #20594a;
+    --breadcrumbs-fg: #d4f3df;
+    --breadcrumbs-link-fg: white;
+    --primary: #24604f;
+    --secondary: #175747;
+    --button-hover-bg: #114236;
+    --default-button-bg: #123b34;
+    --object-tools-bg: #175747;
+    --object-tools-hover-bg: #114236;
+    --font-family-primary: Inter, "Segoe UI", sans-serif;
+}
+html[data-theme="light"], html[data-theme="auto"] {
+    --link-fg: #20594a;
+    --link-hover-color: #114236;
+    --selected-row: #d4f3df;
+}
+@media (prefers-color-scheme: dark) {
+    html[data-theme="auto"] {
+        --link-fg: #9ee6bf;
+        --link-hover-color: white;
+        --selected-row: #123b34;
+    }
+}
+#content h1 { font-size: 1.65rem; font-weight: 700; letter-spacing: -.035em; }
+#content input[type=checkbox] { accent-color: #175747; }
+#content .aligned .vCheckboxLabel { width: auto; }
+#content .module.aligned { border: 1px solid var(--hairline-color); border-radius: .75rem; }
+#content .form-row { padding: 1rem; }
+#user-tools, #logout-form button { text-transform: none; font-size: .85rem; }
+#site-name { font-weight: 750; letter-spacing: -.045em; }
+#branding { display: flex; align-items: center; gap: .85rem; }
+#branding::before {
+    content: "";
+    width: 1.6rem;
+    height: .71rem;
+    transform: skew(-19deg);
+    border-block: .32rem solid #9ee6bf;
+    background: linear-gradient(#9ee6bf, #9ee6bf) left center / 75% .3rem no-repeat;
+}

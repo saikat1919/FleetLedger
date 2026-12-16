@@ -84,14 +84,14 @@ class MockPaymentTests(DispatchTestCase):
         other.set_password("Another-Customer-726")
         other.save()
         visitor = Client()
-        visitor.post(reverse("customers:login"), {"email": other.email, "password": "Another-Customer-726"})
+        visitor.post(reverse("staff_login"), {"email": other.email, "password": "Another-Customer-726"})
         self.assertEqual(visitor.get(self.checkout).status_code, 404)
         self.assertEqual(visitor.post(self.checkout, self.data).status_code, 404)
         self.assertEqual(self.client.post(self.checkout, self.data).status_code, 302)
         self.assertFalse(MockPayment.objects.exists())
         receipt = self.browser.post(self.checkout, self.data).url
         self.assertEqual(visitor.get(receipt).status_code, 404)
-        self.assertRedirects(Client().get(receipt), reverse("customers:login"))
+        self.assertRedirects(Client().get(receipt), reverse("staff_login"))
         self.assertEqual(self.browser.post(receipt).status_code, 405)
 
     def test_delivery_required_and_suspension_blocks_writes(self):

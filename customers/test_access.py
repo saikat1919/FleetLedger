@@ -20,15 +20,15 @@ class CustomerAccessTests(DispatchTestCase):
         self.accounts = reverse("admin:customers_customeraccount_changelist")
         self.edit = reverse("admin:customers_customeraccount_change", args=[self.customer.pk])
         self.history = reverse("admin:customers_customeraccount_history", args=[self.customer.pk])
-        self.login = reverse("customers:login")
+        self.login = reverse("staff_login")
         self.credentials = {"email": self.customer.email, "password": "Sunny-Parcel-726"}
 
     def test_disabling_ends_all_sessions_but_staff_can_continue_delivery(self):
         idle = self.customer_browser()
-        self.client.post(self.login, self.credentials)
+        self.assertIn("customer_id", idle.session)
         self.assertRedirects(self.operator.post(self.edit, {"state": "disabled"}), self.accounts)
         self.assertRedirects(self.browser.get(self.detail), self.login)
-        self.assertContains(self.browser.post(self.login, self.credentials), "The email or password is incorrect.")
+        self.assertContains(self.browser.post(self.login, self.credentials), "The username, email or password is incorrect.")
         self.assertRedirects(self.client.get(self.detail), self.login)
         self.assertEqual(self.client.session["_auth_user_id"], str(self.admin.pk))
         self.assertNotIn("customer_version", self.client.session)

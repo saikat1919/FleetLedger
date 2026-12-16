@@ -1,0 +1,68 @@
+.platform-login {
+    width: min(27.5rem, calc(100% - 2rem));
+    margin: clamp(1rem, 9vh, 6rem) auto;
+    padding: 0;
+    overflow: hidden;
+    border-radius: 1rem;
+    box-shadow: 0 1rem 3rem #123b3412;
+}
+.login-banner { background: #123b34; color: white; padding-top: 1.6rem; }
+.login-banner .brand {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .85rem;
+    font-size: 1.5rem;
+    letter-spacing: -.045em;
+    font-weight: 750;
+}
+.login-banner svg { display: block; width: 100%; }
+.platform-login form { padding: clamp(1.25rem, 4vw, 2rem); }
+.platform-login h1 { font-size: 1.5rem; letter-spacing: -.035em; }
+.platform-login label { margin-bottom: .35rem; font-size: .92rem; }
+.platform-login [role=alert] { color: #922b23; }
+.platform-login form a { display: block; text-align: center; margin-top: 1.2rem; font-size: .9rem; }
+.platform-login button, .platform button { font-weight: 600; border: 0; }
+.add-company { color: white; background: #165b48; border-radius: .5rem; padding: .65rem 1rem; text-decoration: none; }
+.platform-login button:hover, .platform button:hover, .add-company:hover { background: #114236; }
+
+.platform .metrics { margin-top: 1.75rem; }
+.platform .metrics > div { position: relative; }
+.platform .metrics a { color: inherit; text-decoration: none; }
+.platform .metrics a::after { content: ""; position: absolute; inset: 0; border-radius: .9rem; }
+.platform .metrics a::before { content: "↗"; float: right; margin-left: .2rem; }
+.platform .metrics a:hover::after { box-shadow: 0 0 0 2px #418269; }
+.platform-tools { display: grid; gap: 1rem; min-width: 0; }
+.platform .panel-title, .lookup { display: flex; align-items: center; gap: .65rem; }
+.platform .panel-title { justify-content: space-between; flex-wrap: wrap; }
+.platform .panel-title a, .platform .fleet td a { font-size: .88rem; font-weight: 600; text-decoration: none; }
+.platform .panel-title a:hover { text-decoration: underline; }
+.platform .fleet .panel-title { padding: 1.25rem; }
+.platform .fleet h2 { padding: 0; }
+.platform .fleet .lookup { margin: 0 1.25rem 1.25rem; }
+.lookup input[type=search] { min-width: 0; border-color: #b9cdc4; }
+.lookup button { flex: none; width: auto; padding-inline: 1.2rem; }
+.platform .active { color: #175747; background: #dff4e9; }
+.platform .panel p { color: #536b64; font-size: .92rem; }
+.platform .progress { font-size: .88rem; }
+.platform .progress p:last-child { border-top: 1px solid #dbe6e0; padding-top: 1rem; }
+@media (min-width: 75rem), (min-width: 60rem) and (max-width: 65rem) {
+    .platform .panels { grid-template-columns: minmax(0, 1fr) minmax(17rem, 29%); }
+}
+@media (min-width: 46.01rem) {
+    .platform .fleet th:first-child { width: 38%; }
+    .platform .fleet th:nth-child(2) { width: 16%; }
+}
+@media (max-width: 46rem) {
+    .platform .metrics > div { display: flex; flex-direction: column; justify-content: space-between; }
+    .platform .panel { padding: 1rem; }
+    .platform .fleet { padding: 0; }
+    .platform .fleet .panel-title { padding: 1rem; }
+    .platform .fleet .lookup { margin: 0 1rem 1rem; }
+    .lookup input[type=search], .lookup button { font-size: .88rem; padding-inline: .55rem; }
+    .platform .fleet td:last-child::before { content: none; }
+}
+@media (max-width: 23rem) {
+    .lookup { flex-direction: column; }
+    .lookup button { width: 100%; }
+}

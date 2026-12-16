@@ -1,16 +1,59 @@
 from django.contrib import admin
 from django.db import transaction
-from django.db.models import F
+from django.db.models import Count, F, Q
 from django.utils import timezone
 
 from bookings.models import Booking
+from customers.models import CustomerAccount
 from .forms import CompanyCreationForm
+from .login import legacy_login
 from .models import AuditEvent, Company, User, UserRole
 
-platform_admin = admin.AdminSite()
-platform_admin.site_header = "FleetLedger Platform Administration"
-platform_admin.site_title = "FleetLedger"
-platform_admin.index_title = "Company Administration and Customer Access"
+
+class PlatformAdminSite(admin.AdminSite):
+    site_header = "FleetLedger Platform Administration"
+    site_title = "FleetLedger"
+    index_title = "Company Administration and Customer Access"
+    index_template = "accounts/platform_dashboard.html"
+
+    def login(self, request, extra_context=None):
+        return legacy_login(request)
+
+    def index(self, request, extra_context=None):
+        companies = Company.objects.aggregate(
+            total=Count("pk"),
+            active=Count("pk", filter=Q(is_active=True)),
+            suspended=Count("pk", filter=Q(is_active=False)),
+        )
+        customers = CustomerAccount.objects.aggregate(
+            total=Count("pk"),
+            active=Count("pk", filter=Q(state=CustomerAccount.State.ACTIVE)),
+            disabled=Count("pk", filter=Q(state=CustomerAccount.State.DISABLED)),
+        )
+        permissions = Company.objects.filter(is_active=True).aggregate(
+            dispatch=Count("pk", filter=Q(dispatch_ai_allowed=True)),
+            profit=Count("pk", filter=Q(profit_ai_allowed=True)),
+            receipt=Count("pk", filter=Q(receipt_ai_allowed=True)),
+            update=Count("pk", filter=Q(update_ai_allowed=True)),
+            quote=Count("pk", filter=Q(quote_ai_allowed=True)),
+        )
+        context = {
+            "companies": companies,
+            "customers": customers,
+            "latest_companies": Company.objects.order_by("-pk")[:6],
+            "ai_permissions": [
+                ("Dispatch summaries", permissions["dispatch"]),
+                ("Profit explanations", permissions["profit"]),
+                ("Receipt scanning", permissions["receipt"]),
+                ("Customer updates", permissions["update"]),
+                ("Quote comparisons", permissions["quote"]),
+            ],
+            **(extra_context or {}),
+        }
+        return super().index(request, context)
+
+
+platform_admin = PlatformAdminSite()
 
 
 @admin.register(Company, site=platform_admin)

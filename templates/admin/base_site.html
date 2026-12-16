@@ -1,0 +1,19 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+{% block extrastyle %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'accounts/platform_forms.css' %}">
+{% endblock %}
+{% block branding %}
+    <div id="site-name"><a href="{% url 'admin:index' %}">FleetLedger</a></div>
+{% endblock %}
+{% block userlinks %}
+    <a href="{% url 'admin:index' %}">Platform overview</a> /
+    <a href="{% url 'staff_password_change' %}">Change password</a> /
+    <form id="logout-form" method="post" action="{% url 'admin:logout' %}">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{% url 'staff_login' %}">
+        <button type="submit">Sign out</button>
+    </form>
+    {% include "admin/color_theme_toggle.html" %}
+{% endblock %}
