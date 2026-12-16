@@ -1,0 +1,66 @@
+{% extends "accounts/base.html" %}
+{% load static %}
+{% block title %}Trip progress · {{ booking.reference }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'bookings/queue.css' %}">{% endblock %}
+{% block main_attributes %} class="requests"{% endblock %}
+{% block content %}
+    {% if is_admin %}
+        <a href="{% url 'bookings:review' booking.reference %}">← Booking details</a>
+    {% else %}
+        <a href="{% url 'bookings:assigned' %}">← Assigned bookings</a>
+    {% endif %}
+    <h1>Trip progress · {{ booking.reference }}</h1>
+    {% if booking.needs_recovery %}
+        <p class="conflict">Dispatch is on hold. Enter only verified events with their actual time and a private reason. A new dispatch requires <a href="{% url 'bookings:review' booking.reference %}">reactivation review</a>.</p>
+    {% endif %}
+    <p>{{ slot.vehicle.vehicle_code }} · {{ booking.get_status_display }} · {{ booking.time_zone }}</p>
+    {% include "bookings/incident_link.html" %}
+    <div class="review-grid">
+        <div>
+            <section>
+                <h2>{{ booking.pickup_area }} → {{ booking.delivery_area }}</h2>
+                <p>Pickup {{ slot.quote.pickup_start|date:"j M Y, g:i A" }} – {{ slot.quote.pickup_end|date:"j M Y, g:i A" }}</p>
+                <p>Planned delivery {{ slot.quote.delivery_start|date:"j M Y, g:i A" }} – {{ slot.quote.delivery_end|date:"j M Y, g:i A" }}</p>
+                {% include "bookings/tracking.html" %}
+                {% if booking.pending_cancellation %}
+                    <p class="conflict">Resolve the cancellation request before dispatch.</p>
+                {% elif booking.pending_reschedule %}
+                    <p class="conflict">Dispatch will close the pending change and keep the original schedule.</p>
+                {% endif %}
+            </section>
+            {% include "bookings/summary.html" with assigned=True %}
+        </div>
+        <div>
+            {% if delivery_form %}
+                <section class="decision">
+                    <h2>Confirm delivery</h2>
+                    <p>Enter the name of the person who received the goods and the handover time in {{ booking.time_zone }}.</p>
+                    <p>Confirmation shares the receipt with the customer, closes the trip and releases the reservation.</p>
+                    <form class="quote-form" method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="revision" value="{{ booking.review_revision }}">
+                        <input type="hidden" name="slot" value="{{ slot.pk }}">
+                        {{ delivery_form.as_div }}
+                        <button name="action" value="deliver">Confirm delivery</button>
+                    </form>
+                </section>
+            {% endif %}
+            <section class="decision">
+                <h2>Post a trip update</h2>
+                {% if user.company.update_ai_allowed and user.company.update_ai_enabled and not booking.needs_recovery %}
+                    <a href="{% url 'bookings:update_draft' booking.reference %}">Draft customer update</a>
+                {% endif %}
+                <p>Customers see the update and delivery estimate. Keep staff information private.</p>
+                <p>For a delay, give a reason and a new estimate or select ETA unavailable.</p>
+                {% if is_admin and not booking.needs_recovery %}<p>Leave the actual time blank to use the current time. Late entries require a private reason.</p>{% endif %}
+                <form class="quote-form" method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="revision" value="{{ booking.review_revision }}">
+                    <input type="hidden" name="slot" value="{{ slot.pk }}">
+                    {{ form.as_div }}
+                    <button>Post update</button>
+                </form>
+            </section>
+        </div>
+    </div>
+{% endblock %}

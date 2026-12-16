@@ -9,6 +9,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods
 
+from bookings.models import Booking
 from .forms import ManagerCreationForm, StaffPasswordChangeForm
 from .models import User, UserRole, record_admin_change
 from .dashboard import dashboard_context
@@ -19,7 +20,12 @@ from .dashboard import dashboard_context
 def staff_home(request):
     if request.user.role == UserRole.PLATFORM_ADMIN:
         return redirect("admin:index")
-    return render(request, "accounts/home.html", dashboard_context(request.user, request.GET))
+    context = dashboard_context(request.user, request.GET)
+    if request.user.role == UserRole.COMPANY_ADMIN:
+        context["recovery_count"] = request.user.company.bookings.filter(
+            recovery_pending=True, status__in=Booking.ACTIVE_BOOKINGS,
+        ).count()
+    return render(request, "accounts/home.html", context)
 
 
 def company_managers(user):

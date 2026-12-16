@@ -30,9 +30,22 @@ input:not([type="checkbox"]), textarea, select {
 .actions { justify-content: space-between; flex-wrap: wrap; }
 .check input { flex: none; width: 1.1rem; height: 1.1rem; accent-color: #14513e; }
 button, summary { cursor: pointer; }
+form + details, details + details, form + form, textarea + button { margin-top: 1rem; }
 .errorlist { display: block; margin: .35rem 0; }
 .errorlist li, [role="alert"] { color: #972819; font-weight: 600; border: none; padding: 0; }
 [aria-invalid="true"] { outline: 1px solid #972819; }
+.payment-page { max-width: 36rem; margin: 0 auto; }
+.payment-page h1 { font-size: clamp(1.8rem, 5vw, 2.35rem); }
+.payment-summary { background: #e7f4eb; padding: 1.1rem; border-radius: .8rem; margin: 1.25rem 0; }
+.payment-summary p { margin: .25rem 0; }
+.payment-total { font-size: 2rem; letter-spacing: -.04em; }
+.payment-methods { padding: 0; margin: 1rem 0 1.5rem; border: 0; min-width: 0; }
+.payment-methods legend { font-weight: 700; }
+.payment-methods label { display: flex; align-items: center; gap: .7rem; cursor: pointer; padding: .8rem; border: 1px solid #cad6ce; border-radius: .65rem; }
+.payment-methods label:has(:checked) { border-color: #208160; background: #f1faf4; }
+.payment-methods input[type="radio"] { width: 1.1rem; height: 1.1rem; margin: 0; accent-color: #14513e; }
+.payment-details { display: grid; grid-template-columns: auto 1fr; gap: .7rem; margin-bottom: 1.5rem; }
+.payment-details dd { text-align: right; font-weight: 600; margin: 0; }
 @media (max-width: 40rem) {
     .columns { grid-template-columns: minmax(0, 1fr); }
     .button { width: 100%; justify-content: center; }

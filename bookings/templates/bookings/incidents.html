@@ -1,0 +1,66 @@
+{% extends "accounts/base.html" %}
+{% load static %}
+{% block title %}Incidents · {{ booking.reference }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'bookings/queue.css' %}">{% endblock %}
+{% block main_attributes %} class="requests"{% endblock %}
+{% block content %}
+    <a href="{% url 'bookings:progress' booking.reference %}">← Trip progress</a>
+    {% if user.role == "company_admin" %} · <a href="{% url 'bookings:review' booking.reference %}">Booking details</a>{% endif %}
+    <h1>Incidents · {{ booking.reference }}</h1>
+    {% if user.company.update_ai_allowed and user.company.update_ai_enabled and not booking.needs_recovery %}
+        <a href="{% url 'bookings:update_draft' booking.reference %}">Draft customer update</a>
+    {% endif %}
+    <p>{{ booking.get_status_display }} · {{ slot.vehicle.vehicle_code }} · {{ booking.time_zone }}</p>
+    <div class="review-grid">
+        <div>
+            <section>
+                <h2>Report an incident</h2>
+                <p>Describe the problem for staff. If service changes, add a separate explanation for the customer.</p>
+                <p>A delay marks the ETA unavailable. Use Trip progress to post a revised estimate or another attempt.</p>
+                <form class="quote-form" method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="revision" value="{{ booking.review_revision }}">
+                    <input type="hidden" name="slot" value="{{ slot.pk }}">
+                    {{ report.as_div }}
+                    <button name="action" value="report">Report incident</button>
+                </form>
+            </section>
+            {% include "bookings/incident_history.html" %}
+        </div>
+        <div>
+            {% if booking.open_incidents %}
+                <section class="decision">
+                    <h2>Resolve an incident</h2>
+                    <p>The reservation stays in place. Continue the trip or record a successful handover on Trip progress.</p>
+                    <form class="quote-form" method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="revision" value="{{ booking.review_revision }}">
+                        <input type="hidden" name="slot" value="{{ slot.pk }}">
+                        {{ resolve.as_div }}
+                        <button name="action" value="resolve">Resolve incident</button>
+                    </form>
+                </section>
+                {% if failure %}
+                    <details {% if failure.errors %}open{% endif %}>
+                        <summary>Close as delivery failed</summary>
+                        <p>Keep the trip open during retries. Close only after verifying what happened to the goods, for example a return to the sender.</p>
+                        <p>Closing ends this booking and releases the vehicle and driver. Further transport requires a new booking with customer agreement.</p>
+                        <form class="quote-form" method="post">
+                            {% csrf_token %}
+                            <input type="hidden" name="revision" value="{{ booking.review_revision }}">
+                            <input type="hidden" name="slot" value="{{ slot.pk }}">
+                            {{ failure.as_div }}
+                            <button name="action" value="fail">Confirm failure and release reservation</button>
+                        </form>
+                    </details>
+                {% endif %}
+            {% endif %}
+            {% if booking.awaiting_pickup %}
+                <section>
+                    <h2>Before pickup</h2>
+                    <p>The company admin can review replacements or cancel the booking with a reason before pickup.</p>
+                </section>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}

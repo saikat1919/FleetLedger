@@ -9,6 +9,9 @@
         <button>View report</button>
         <button name="download" value="csv">Download CSV</button>
     </form>
+    {% if user.role == "company_admin" and not results %}
+        <a href="{% url 'explain_change' %}?vehicle={{ form.cleaned_data.vehicle.pk }}&amp;start={{ start|date:'Y-m-d' }}&amp;end={{ end|date:'Y-m-d' }}">Explain change</a>
+    {% endif %}
     {% if start %}
         <h2>{{ start }} – {{ end }}</h2>
         <a href="{% url 'transaction_report' %}?start_date={{ start|date:'Y-m-d' }}&amp;end_date={{ end|date:'Y-m-d' }}{% if form.cleaned_data.vehicle %}&amp;vehicle={{ form.cleaned_data.vehicle.pk }}{% endif %}">View individual transactions</a>
@@ -16,6 +19,9 @@
         {% for result in results %}
             <section>
                 <h3>{{ result.vehicle.vehicle_code }}{% if result.vehicle.is_archived %} (archived){% endif %}</h3>
+                {% if user.role == "company_admin" %}
+                    <a href="{% url 'explain_change' %}?vehicle={{ result.vehicle.pk }}&amp;start={{ start|date:'Y-m-d' }}&amp;end={{ end|date:'Y-m-d' }}">Explain change</a>
+                {% endif %}
                 {% if result.pending_income %}
                     <p role="status">Income pending for {{ result.pending_income }} recorded day{{ result.pending_income|pluralize }}. Totals include expenses for those days.</p>
                 {% endif %}

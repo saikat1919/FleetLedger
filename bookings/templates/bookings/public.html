@@ -15,6 +15,7 @@
             <a href="#vehicles">Vehicle types</a>
             <a href="#request">Contact</a>
             {% if customer %}
+                {% include "customers/notification_link.html" with company_slug=slug %}
                 <a class="register" href="{% url 'customers:my_bookings' %}?company={{ slug }}">My bookings</a>
                 <form method="post" action="{% url 'customers:logout' %}">
                     {% csrf_token %}

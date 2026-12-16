@@ -1,0 +1,36 @@
+{% extends "bookings/shipment_base.html" %}
+{% load tz %}
+{% block title %}Demo receipt · {{ payment.reference }}{% endblock %}
+{% block content %}
+    <div class="payment-page">
+        <section>
+            <p class="eyebrow">FleetLedger · Demo receipt</p>
+            {% if payment.reversed_at %}
+                <h1>Mock payment reversed</h1>
+                <p>This receipt is no longer active. Check the booking for the current payment status.</p>
+            {% else %}
+                <h1>Mock payment confirmed</h1>
+            {% endif %}
+            <p>No money was transferred. This receipt is for demonstration only.</p>
+            <div class="payment-summary">
+                <p class="eyebrow">{{ booking.company_name }} · {{ booking.reference }}</p>
+                <strong class="payment-total">{{ payment.amount|floatformat:2 }} {{ payment.currency }}</strong>
+                <p>{{ booking.pickup_area }} → {{ booking.delivery_area }}</p>
+            </div>
+            {% timezone booking.time_zone %}
+                <dl class="payment-details">
+                    <dt>Receipt</dt><dd>{{ payment.reference }}</dd>
+                    <dt>Method</dt><dd>{{ payment.get_method_display }} (simulated)</dd>
+                    <dt>Paid</dt><dd>{{ payment.paid_at|date:"j M Y, g:i A" }} ({{ booking.time_zone }})</dd>
+                    {% if payment.reversed_at %}
+                        <dt>Reversed</dt><dd>{{ payment.reversed_at|date:"j M Y, g:i A" }} ({{ booking.time_zone }})</dd>
+                    {% endif %}
+                </dl>
+            {% endtimezone %}
+            <div class="actions">
+                <a class="button" href="{% url 'bookings:detail' booking.reference %}">View booking</a>
+                <a href="{% url 'customers:my_bookings' %}">My bookings</a>
+            </div>
+        </section>
+    </div>
+{% endblock %}

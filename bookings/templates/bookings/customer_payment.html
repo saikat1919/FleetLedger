@@ -1,0 +1,11 @@
+{% with payment=booking.active_payment %}
+    {% if payment %}
+        <p><strong>Paid (demo)</strong> · {{ payment.amount|floatformat:2 }} {{ payment.currency }} · {{ payment.paid_at|date:"j M Y, g:i A" }} ({{ booking.time_zone }})</p>
+        <p><a href="{% url 'bookings:payment_receipt' payment.reference %}">View mock payment receipt</a></p>
+    {% else %}
+        <p>{{ booking.agreed_quote.amount|floatformat:2 }} {{ booking.agreed_quote.currency }} · Awaiting payment confirmation</p>
+        {% if booking.company.is_active %}
+            <p><a class="button" href="{% url 'bookings:checkout' booking.reference %}">Make a mock payment</a></p>
+        {% endif %}
+    {% endif %}
+{% endwith %}

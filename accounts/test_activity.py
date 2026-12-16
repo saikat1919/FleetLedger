@@ -101,6 +101,7 @@ class ActivityTests(TestCase):
         self.client.post(url, data)
         self.client.post(url, {**data, "is_active": "on"})
         self.client.post(url, {**data, "is_active": "on"})
+        self.admin.refresh_from_db()
         self.client.force_login(self.admin)
         page = self.client.get(self.url, {"area": "admin"})
         self.assertContains(page, "Company suspended", count=1)

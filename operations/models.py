@@ -54,6 +54,10 @@ class DailyIncome(models.Model):
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     revision = models.PositiveIntegerField(default=1)
 
+    @property
+    def linked_amount(self):
+        return sum(item.amount for item in self.booking_contributions.all())
+
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=["vehicle", "date"], name="one_income_per_vehicle_day"),
@@ -103,6 +107,29 @@ class Expense(models.Model):
     def audit_values(self):
         return {"kind": self.kind, "category": self.category, "amount": str(self.amount),
                 "currency": self.currency, "details": self.details}
+
+
+class Receipt(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    company = models.ForeignKey(Company, on_delete=models.PROTECT)
+    vehicle = models.ForeignKey(Vehicle, on_delete=models.PROTECT)
+    day = models.DateField()
+    uploaded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+    fingerprint = models.CharField(max_length=64)
+    image = models.BinaryField()
+    facts = models.JSONField()
+    reviewed_fields = models.JSONField(default=dict)
+    match_key = models.CharField(max_length=64, blank=True)
+    expense = models.OneToOneField(Expense, null=True, on_delete=models.PROTECT)
+    reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.PROTECT, related_name="+")
+    reviewed_at = models.DateTimeField(null=True)
+    override_reason = models.CharField(max_length=250, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["company", "fingerprint"], name="unique_company_receipt")
+        ]
 
 
 class ExpenseChange(models.Model):

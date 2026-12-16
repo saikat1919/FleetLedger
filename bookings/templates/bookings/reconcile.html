@@ -1,0 +1,95 @@
+{% extends "accounts/base.html" %}
+{% load static tz %}
+{% block title %}Booking revenue · {{ item.booking.reference }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'bookings/queue.css' %}">{% endblock %}
+{% block main_attributes %} class="requests"{% endblock %}
+{% block content %}
+    <a href="{% url 'bookings:revenue' %}?month={{ item.recognition_date|date:'Y-m' }}">← Booking revenue</a>
+    <h1>Review daily income</h1>
+    <p>{{ item.vehicle.vehicle_code }} · {{ item.recognition_date|date:"j M Y" }} ({{ item.booking.time_zone }})</p>
+    <div class="review-grid">
+        <div>
+            <section>
+                <h2>Accepted fare · {{ item.amount|floatformat:2 }} {{ item.currency }}</h2>
+                <a href="{% url 'bookings:review' item.booking.reference %}">{{ item.booking.reference }}</a>
+                <p>{{ item.booking.pickup_area }} → {{ item.booking.delivery_area }}</p>
+                <p>Current daily income · <strong>{% if not entry %}No entry{% elif not entry.amount %}No Income{% else %}{{ entry.amount|floatformat:2 }} {{ entry.currency }}{% endif %}</strong></p>
+                <p>Already linked · {{ linked|floatformat:2 }} {{ entry.currency|default:item.currency }}</p>
+                {% for charge in entry.booking_contributions.all %}
+                    <p><a href="{% url 'bookings:reconcile' charge.booking.reference %}">{{ charge.booking.reference }}</a> · {{ charge.amount|floatformat:2 }} {{ charge.currency }}</p>
+                {% endfor %}
+                <a href="{% url 'operations:income' %}?date={{ item.recognition_date|date:'Y-m-d' }}#vehicle-{{ item.vehicle_id }}">View daily vehicle income</a>
+            </section>
+            {% if history %}
+                <section>
+                    <h2>Reconciliation history</h2>
+                    {% timezone item.booking.time_zone %}
+                        {% for event in history %}
+                            <article>
+                                <strong>{{ event.action }}</strong>
+                                <small>{{ event.actor.username }} · {{ event.recorded_at|date:"j M Y, g:i A" }}</small>
+                                <p>{{ event.details }}</p>
+                            </article>
+                        {% endfor %}
+                    {% endtimezone %}
+                </section>
+            {% endif %}
+        </div>
+        <div>
+            {% if item.income_id %}
+                <section class="decision">
+                    <h2>Reconciled</h2>
+                    <p>{{ item.get_mode_display }} · {{ item.linked_by.username }}</p>
+                </section>
+            {% endif %}
+            {% if problem %}
+                <p class="conflict">{{ problem }} The ledger is unchanged.</p>
+            {% elif item.income_id %}
+                <details>
+                    <summary>Reverse this link</summary>
+                    <p>This returns the booking to review. The resulting daily income will be
+                        {% if after_reversal %}{{ after_reversal|floatformat:2 }} {{ item.currency }}{% elif item.replaced_no_income %}No Income{% else %}pending{% endif %}.</p>
+                    <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="version" value="{{ version }}">
+                        <label>Reason <input name="reason" required maxlength="180"></label>
+                        <label><input type="checkbox" name="confirm" value="yes" required> I reviewed the resulting total.</label>
+                        <button name="action" value="reverse">Reverse link</button>
+                    </form>
+                </details>
+            {% else %}
+                <section>
+                    <h2>Add to daily income</h2>
+                    {% if can_add %}
+                        <p>New total · <strong>{{ after_add|floatformat:2 }} {{ item.currency }}</strong></p>
+                        <form method="post">
+                            {% csrf_token %}
+                            <input type="hidden" name="version" value="{{ version }}">
+                            {% if entry and not entry.amount %}
+                                <label>Reason for replacing No Income <input name="reason" required maxlength="180"></label>
+                            {% endif %}
+                            <label><input type="checkbox" name="confirm" value="yes" required> This fare is missing from the daily total.</label>
+                            <button name="action" value="add">Add fare and link booking</button>
+                        </form>
+                    {% else %}
+                        <p>The resulting amount exceeds the daily income limit.</p>
+                    {% endif %}
+                </section>
+                <section>
+                    <h2>Link an included fare</h2>
+                    {% if can_link %}
+                        <p>Unchanged total · <strong>{{ entry.amount|floatformat:2 }} {{ item.currency }}</strong></p>
+                        <form method="post">
+                            {% csrf_token %}
+                            <input type="hidden" name="version" value="{{ version }}">
+                            <label><input type="checkbox" name="confirm" value="yes" required> This fare is already included in the daily total.</label>
+                            <button name="action" value="link">Link without adding</button>
+                        </form>
+                    {% else %}
+                        <p>The recorded total must cover this fare and all existing links.</p>
+                    {% endif %}
+                </section>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}

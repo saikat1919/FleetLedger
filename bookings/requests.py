@@ -12,6 +12,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 
 from customers.sessions import current_customer
 from customers.terms import TERMS_VERSION
+from .changes import RescheduleForm
 from .models import BookingEvent, CompanyBookingProfile
 from .quotes import expire_quotes
 from .request_forms import BookingRequestForm, ConfirmRequestForm
@@ -102,7 +103,7 @@ def shipment_form(request, customer, page, draft, action):
     if template == "bookings/request.html":
         draft.pop("fields", None)
     return render(request, template, {
-        "page": page, "form": form, "confirmation": confirmation, "terms_version": TERMS_VERSION,
+        "customer": customer, "page": page, "form": form, "confirmation": confirmation, "terms_version": TERMS_VERSION,
         "draft": signing.dumps(draft, salt="booking-request"), "booking": form.instance,
     })
 
@@ -113,7 +114,9 @@ def detail(request, reference):
     customer = current_customer(request)
     if not customer:
         return redirect("customers:login")
+    expire_quotes(customer.bookings.all())
     bookings = customer.bookings.filter(reference=reference)
-    expire_quotes(bookings)
-    booking = get_object_or_404(bookings.select_related("company"))
-    return render(request, "bookings/detail.html", {"booking": booking})
+    booking = get_object_or_404(bookings.select_related("company").prefetch_related("quotes", "changes", "events", "payments"))
+    return render(request, "bookings/detail.html", {
+        "customer": customer, "booking": booking, "reschedule_form": RescheduleForm(),
+    })

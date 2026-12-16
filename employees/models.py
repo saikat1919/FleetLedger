@@ -195,6 +195,8 @@ class PayrollRun(models.Model):
     working_days = models.PositiveSmallIntegerField()
     missing_calendar = models.BooleanField()
     handovers = models.JSONField(default=list)
+    unresolved_bookings = models.JSONField(default=list)
+    booking_review_reason = models.CharField(max_length=250, blank=True)
 
 
 class PayrollLine(models.Model):

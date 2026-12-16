@@ -1,0 +1,32 @@
+{% extends "accounts/base.html" %}
+{% load static %}
+{% block title %}Correct milestone · {{ booking.reference }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'bookings/queue.css' %}">{% endblock %}
+{% block main_attributes %} class="requests"{% endblock %}
+{% block content %}
+    <a href="{% url 'bookings:review' booking.reference %}">← Booking details</a>
+    <h1>Correct milestone · {{ booking.reference }}</h1>
+    <div class="review-grid">
+        <section>
+            <h2>Current milestone</h2>
+            <p>{{ current.message|linebreaksbr }}</p>
+            <p>{{ current.occurred_at|date:"j M Y, g:i:s A" }} ({{ booking.time_zone }})</p>
+            <p>Customers will see the corrected milestone and receive a notification. Staff can review every version.</p>
+            {% if event.kind == "delivered" %}
+                <p>Income date · {{ booking.revenue.recognition_date|date:"j M Y" }}</p>
+                <p>Changing the date requires two eligible days and an unlinked fare.</p>
+                <a href="{% url 'bookings:reconcile' booking.reference %}">Review daily income</a>
+            {% endif %}
+        </section>
+        <section class="decision">
+            <h2>Correction</h2>
+            <p>Enter times in {{ booking.time_zone }}.</p>
+            <form method="post" class="quote-form">
+                {% csrf_token %}
+                <input type="hidden" name="revision" value="{{ booking.review_revision }}">
+                {{ form.as_div }}
+                <button>Save correction</button>
+            </form>
+        </section>
+    </div>
+{% endblock %}

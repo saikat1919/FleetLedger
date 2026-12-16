@@ -1,0 +1,35 @@
+{% extends "accounts/base.html" %}
+{% load static tz %}
+{% block title %}Assigned bookings{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'bookings/queue.css' %}">{% endblock %}
+{% block main_attributes %} class="requests"{% endblock %}
+{% block content %}
+    <a href="{% url 'staff_home' %}">← Back to workspace</a>
+    <h1>Assigned bookings</h1>
+    <p>{{ user.company.name }} · Confirmed and active trips for your current vehicles</p>
+    {% include "bookings/dispatch_card.html" %}
+    {% for slot in slots %}
+        {% timezone slot.booking.time_zone %}
+            <section class="decision">
+                <h2>{{ slot.vehicle.vehicle_code }} · {{ slot.booking.reference }}</h2>
+                <p>{{ slot.booking.get_status_display }}</p>
+                {% if slot.booking.needs_recovery %}
+                    <p class="conflict">Dispatch on hold pending company admin review. Report any disruption below.</p>
+                {% else %}
+                    <a href="{% url 'bookings:progress' slot.booking.reference %}">Update trip progress</a>
+                {% endif %}
+                {% include "bookings/tracking.html" with booking=slot.booking %}
+                {% include "bookings/incident_link.html" with booking=slot.booking %}
+                <p>Pickup {{ slot.quote.pickup_start|date:"j M Y, g:i A" }} – {{ slot.quote.pickup_end|date:"j M Y, g:i A" }} ({{ slot.booking.time_zone }})</p>
+                <p>Estimated delivery {{ slot.quote.delivery_start|date:"j M Y, g:i A" }} – {{ slot.quote.delivery_end|date:"j M Y, g:i A" }}</p>
+                {% if slot.booking.pending_cancellation %}<p class="conflict">Cancellation pending. Await the company decision.</p>{% endif %}
+                <details>
+                    <summary>Shipment details · {{ slot.booking.pickup_area }} → {{ slot.booking.delivery_area }}</summary>
+                    {% include "bookings/summary.html" with booking=slot.booking assigned=True %}
+                </details>
+            </section>
+        {% endtimezone %}
+    {% empty %}
+        <p>No confirmed or active trips are assigned to your vehicles.</p>
+    {% endfor %}
+{% endblock %}

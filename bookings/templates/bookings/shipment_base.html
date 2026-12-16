@@ -13,7 +13,7 @@
         <strong class="brand"><span></span>FleetLedger</strong>
         <nav aria-label="Customer">
             {% if page %}<a href="{% url 'bookings:public' page.slug %}">{{ page.display_name }}</a>{% endif %}
-            <a href="{% url 'customers:my_bookings' %}{% if page %}?company={{ page.slug }}{% endif %}">My bookings</a>
+            {% include "customers/navigation.html" %}
         </nav>
     </header>
     <main>

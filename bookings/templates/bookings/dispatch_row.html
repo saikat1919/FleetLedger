@@ -1,0 +1,22 @@
+<article class="request-row">
+    <div>
+        <h3><a href="{{ row.link }}">{{ row.reference }}</a> · {{ row.status }}</h3>
+        {% if row.vehicle %}<p>{{ row.vehicle }}</p>{% endif %}
+        <p>Pickup · {{ row.start|date:"j M, g:i A" }} – {{ row.end|date:"j M, g:i A" }}</p>
+    </div>
+    <div>
+        {% if row.expected %}
+            <p>Delivery due · {{ row.expected|date:"j M, g:i A" }}</p>
+            <p>{% if row.eta %}ETA · {{ row.eta|date:"j M, g:i A" }}{% else %}ETA unavailable{% endif %}</p>
+        {% endif %}
+        {% if row.reported %}
+            <p>{{ row.message }}</p>
+            <small>Reported {{ row.reported|date:"j M, g:i A" }} ({{ dispatch.zone }})</small>
+        {% endif %}
+    </div>
+    <div>
+        {% for label, reason in row.issues.items %}
+            <p><strong>{{ label }}</strong><br>{{ reason }}</p>
+        {% endfor %}
+    </div>
+</article>

@@ -39,6 +39,17 @@ a { color: #20594a; }
 
 .vehicle-report { width: min(75rem, calc(100% - 2rem)); margin-top: 2rem; }
 .vehicle-report h1 { margin-top: 1rem; }
+.receipt-form { width: min(40rem, calc(100% - 2rem)); margin-top: 2rem; }
+.receipt-form summary { cursor: pointer; font-weight: bold; color: #20594a; }
+.receipt-form details { border: 1px solid #cbd8d0; padding: 1rem; border-radius: .5rem; }
+.receipt-form img, .receipt-form canvas { display: block; max-width: 100%; max-height: 26rem; margin: 1rem auto; }
+.receipt-form [role="alert"] { color: #922b23; }
+.receipt-form input[type="range"] { padding: 0; margin-bottom: .8rem; }
+.profit-analysis details { margin: 1.5rem 0; }
+.profit-analysis form > div:has(#id_question) { flex-basis: 70%; }
+.profit-analysis .periods { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(21rem, 100%), 1fr)); gap: 1rem; }
+.profit-analysis article { padding: 0 1rem 1rem; background: #edf4f0; border-radius: .5rem; }
+.profit-analysis tfoot { font-weight: bold; background: #edf4f0; }
 .vehicle-report form { display: flex; gap: .75rem; flex-wrap: wrap; align-items: end; }
 .vehicle-report form > * { flex: 1 1 10rem; min-width: 0; }
 .vehicle-report select { width: 100%; padding: .7rem; border: 1px solid #86968e; border-radius: .35rem; }

@@ -14,7 +14,7 @@ from vehicles.models import Assignment
 from .models import Booking, BookingQuote
 
 
-class QuoteTests(TestCase):
+class QuoteTestCase(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.company = Company.objects.create(name="River Transport", currency="INR", time_zone="Asia/Kolkata")
@@ -72,6 +72,8 @@ class QuoteTests(TestCase):
         browser.post(reverse("customers:login"), {"email": self.customer.email, "password": "Sunny-Parcel-726"})
         return browser
 
+
+class QuoteTests(QuoteTestCase):
     def test_quote_and_customer_view(self):
         result = self.client.post(self.issue, self.data, follow=True)
         self.assertRedirects(result, self.review)

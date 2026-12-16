@@ -1,44 +1,103 @@
 {% extends "accounts/base.html" %}
 {% load static tz %}
-{% block title %}Booking requests{% endblock %}
+{% block title %}{{ title }}{% endblock %}
 {% block extra_css %}<link rel="stylesheet" href="{% static 'bookings/queue.css' %}">{% endblock %}
 {% block main_attributes %} class="requests"{% endblock %}
 {% block content %}
     <a href="{% url 'staff_home' %}">← Back to workspace</a>
-    <h1>Booking requests</h1>
-    <p>{{ company.name }} · Oldest requests first</p>
+    <h1>{{ title }}</h1>
+    <nav class="booking-tabs" aria-label="Booking lists">
+        <a href="{% url 'bookings:queue' %}" {% if not search %}aria-current="page"{% endif %}>Requests</a>
+        <a href="{% querystring stage='all' status=None p=None %}" {% if stage == "all" %}aria-current="page"{% endif %}>All bookings</a>
+        <a href="{% querystring stage='history' status=None p=None %}" {% if stage == "history" %}aria-current="page"{% endif %}>History</a>
+    </nav>
+    <a href="{% url 'bookings:schedule' %}">View reservations and availability</a>
+    {% if stage == "recovery" %}
+        <p class="conflict">Review offers and reservations affected by suspension. Open each booking to check for missed updates and resolve conflicts before dispatch resumes.</p>
+    {% endif %}
+    {% if change_count %} · <a href="?stage=changes">Pending changes ({{ change_count }})</a>{% endif %}
+    {% if dispatch %}{% include "bookings/dispatch_card.html" %}{% endif %}
+    <p>{{ company.name }} · {% if search %}Newest requests first. Vehicle searches include previous assignments.{% elif stage == "delivered" or stage == "delivery_failed" %}Most recent first{% else %}Oldest requests first{% endif %}</p>
     <form class="filters" method="get">
-        <div>
-            <label for="stage">Review stage</label>
-            <select id="stage" name="stage">
-                <option value="open" {% if stage == "open" %}selected{% endif %}>All open requests</option>
-                <option value="new" {% if stage == "new" %}selected{% endif %}>Awaiting review</option>
-                <option value="ready" {% if stage == "ready" %}selected{% endif %}>Ready for quote</option>
-                <option value="quoted" {% if stage == "quoted" %}selected{% endif %}>Quoted</option>
-                <option value="declined" {% if stage == "declined" %}selected{% endif %}>Declined</option>
-            </select>
-        </div>
-        <div>
-            <label for="reference">Booking reference</label>
-            <input id="reference" type="search" name="reference" value="{{ search }}" placeholder="FL-">
-        </div>
+        {% if search %}
+            <input type="hidden" name="stage" value="{{ stage }}">
+        {% else %}
+            <div>
+                <label for="stage">Review stage</label>
+                <select id="stage" name="stage">
+                    <option value="recovery" {% if stage == "recovery" %}selected{% endif %}>Reactivation review</option>
+                    <option value="open" {% if stage == "open" %}selected{% endif %}>All open requests</option>
+                    <option value="new" {% if stage == "new" %}selected{% endif %}>Awaiting review</option>
+                    <option value="ready" {% if stage == "ready" %}selected{% endif %}>Ready for quote</option>
+                    <option value="quoted" {% if stage == "quoted" %}selected{% endif %}>Quoted</option>
+                    <option value="confirmed" {% if stage == "confirmed" %}selected{% endif %}>Confirmed</option>
+                    <option value="active" {% if stage == "active" %}selected{% endif %}>Active trips</option>
+                    <option value="incidents" {% if stage == "incidents" %}selected{% endif %}>Open incidents</option>
+                    <option value="delivery_failed" {% if stage == "delivery_failed" %}selected{% endif %}>Delivery failed</option>
+                    <option value="delivered" {% if stage == "delivered" %}selected{% endif %}>Delivered</option>
+                    <option value="changes" {% if stage == "changes" %}selected{% endif %}>Pending changes</option>
+                    <option value="cancelled" {% if stage == "cancelled" %}selected{% endif %}>Cancelled</option>
+                    <option value="declined" {% if stage == "declined" %}selected{% endif %}>Declined</option>
+                </select>
+            </div>
+        {% endif %}
+        {{ form.as_div }}
         <button>Apply</button>
-        <a href="{% url 'bookings:queue' %}">Reset</a>
+        <a href="{% url 'bookings:queue' %}{% if search %}?stage={{ stage }}{% endif %}">Reset</a>
     </form>
-    <h2>{{ bookings.paginator.count }} request{{ bookings.paginator.count|pluralize }}</h2>
+    <h2>{{ bookings.paginator.count }} booking{{ bookings.paginator.count|pluralize }}</h2>
     {% for booking in bookings %}
         {% timezone booking.time_zone %}
             <article class="request-row">
                 <div>
                     <span class="stage">{% if booking.status != "requested" %}{{ booking.get_status_display }}{% elif booking.feasibility_checked_at %}Ready for quote{% else %}Awaiting review{% endif %}</span>
                     <h3>{{ booking.pickup_area }} → {{ booking.delivery_area }}</h3>
+                    {% if booking.needs_recovery %}
+                        <p class="conflict">Reactivation review required</p>
+                        {% with latest=booking.quotes.all.0 %}
+                            {% if latest.status == "expired" %}
+                                <p>Quote {{ latest.revision }} expired {{ latest.expires_at|date:"j M Y, g:i A" }} ({{ booking.time_zone }})</p>
+                            {% elif latest.status == "open" %}
+                                <p>Quote {{ latest.revision }} expires {{ latest.expires_at|date:"j M Y, g:i A" }} ({{ booking.time_zone }})</p>
+                            {% endif %}
+                        {% endwith %}
+                    {% endif %}
+                    {% if booking.pending_cancellation %}<p>Cancellation requested</p>
+                    {% elif booking.pending_reschedule %}<p>Schedule change pending</p>{% endif %}
                     <a href="{% url 'bookings:review' booking.reference %}">{{ booking.reference }}</a>
-                    <small>Received {{ booking.requested_at|date:"j M Y, g:i A" }} ({{ booking.time_zone }})</small>
+                    {% timezone company.time_zone %}
+                        <small>Received {{ booking.requested_at|date:"j M Y, g:i A" }} ({{ company.time_zone }})</small>
+                    {% endtimezone %}
+                    {% if search %}
+                        {% for slot in booking.reservations.all %}
+                            <small>{% if slot.released_at %}Released{% else %}Assigned{% endif %} vehicle · {{ slot.vehicle.vehicle_code }}{% if slot.vehicle.is_archived %} (archived){% endif %}</small>
+                        {% endfor %}
+                    {% endif %}
                 </div>
                 <div>
-                    <strong>Requested pickup</strong>
-                    <p>{{ booking.pickup_start|date:"j M Y, g:i A" }} – {{ booking.pickup_end|date:"j M Y, g:i A" }} ({{ booking.time_zone }})</p>
-                    <strong>{{ booking.vehicle_type }}</strong>
+                    {% if booking.status == "delivery_failed" %}
+                        <strong>{{ booking.failure.failed_at|date:"j M Y, g:i A" }} ({{ booking.time_zone }})</strong>
+                        <p>{{ booking.failure.reason }}</p>
+                    {% elif booking.status == "delivered" %}
+                        <strong>Received by {{ booking.delivery.receiver_name }}</strong>
+                        <p>{{ booking.delivery.handed_over_at|date:"j M Y, g:i A" }} ({{ booking.time_zone }})</p>
+                        <p>{% if booking.active_payment %}Paid (demo){% else %}Awaiting payment confirmation{% endif %}</p>
+                        <a href="{% url 'bookings:manage_payments' booking.reference %}">Manage mock payments</a>
+                        <p><a href="{% url 'bookings:reconcile' booking.reference %}">Review daily income</a></p>
+                    {% elif booking.status == "confirmed" or booking.is_active_trip %}
+                        {% include "bookings/tracking.html" %}
+                        <a href="{% url 'bookings:progress' booking.reference %}">Update trip progress</a>
+                        {% include "bookings/incident_link.html" %}
+                        {% with quote=booking.agreed_quote %}
+                            <strong>Confirmed pickup</strong>
+                            <p>{{ quote.pickup_start|date:"j M Y, g:i A" }} – {{ quote.pickup_end|date:"j M Y, g:i A" }} ({{ booking.time_zone }})</p>
+                            <strong>{{ quote.vehicle_type }}</strong>
+                        {% endwith %}
+                    {% else %}
+                        <strong>Requested pickup</strong>
+                        <p>{{ booking.pickup_start|date:"j M Y, g:i A" }} – {{ booking.pickup_end|date:"j M Y, g:i A" }} ({{ booking.time_zone }})</p>
+                        <strong>{{ booking.vehicle_type }}</strong>
+                    {% endif %}
                 </div>
                 <div>
                     <strong>{{ booking.package_count }} item{{ booking.package_count|pluralize }} · {{ booking.weight_kg }} kg</strong>
@@ -48,7 +107,7 @@
             </article>
         {% endtimezone %}
     {% empty %}
-        <p>{% if search or stage != "open" %}No requests match these filters.{% else %}No open requests. New requests will appear here.{% endif %}</p>
+        <p>{% if form.reference.value or stage != "open" %}No requests match these filters.{% else %}No open requests. New requests will appear here.{% endif %}</p>
     {% endfor %}
     {% if bookings.has_other_pages %}
         <nav class="transaction-pages" aria-label="Request pages">

@@ -21,6 +21,9 @@ nav { gap: 1.8rem; font-size: .92rem; font-weight: 600; }
 a { color: inherit; }
 nav a, .button { text-decoration: none; }
 nav a:hover { text-decoration: underline; }
+.notice-link { display: inline-flex; align-items: center; gap: .4rem; }
+.notice-count { padding: .1rem .45rem; background: #14513e; color: white; border-radius: 1rem; font-size: .8rem; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .register { background: #14513e; color: white; border-radius: 2rem; padding: .55rem 1rem; }
 button { font: inherit; background: transparent; color: #50665e; padding: .5rem .9rem; border-radius: 2rem; border: 1px solid #cad6ce; }
 nav button { cursor: pointer; }

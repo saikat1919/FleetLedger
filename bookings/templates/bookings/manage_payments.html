@@ -1,0 +1,53 @@
+{% extends "accounts/base.html" %}
+{% load static %}
+{% block title %}Mock payments · {{ booking.reference }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'bookings/queue.css' %}">{% endblock %}
+{% block main_attributes %} class="requests"{% endblock %}
+{% block content %}
+    <a href="{% url 'bookings:review' booking.reference %}">← Booking details</a>
+    <h1>Mock payments · {{ booking.reference }}</h1>
+    <p>{{ booking.pickup_area }} → {{ booking.delivery_area }} · {{ booking.time_zone }}</p>
+    <p>Demo only. No money moves, and these entries leave income and payroll unchanged.</p>
+    <div class="review-grid">
+        <div>
+            <section>
+                <h2>Payment history</h2>
+                {% for item in history %}
+                    <article>
+                        <h3>{{ item.reference }} · {% if item.reversed_at %}Reversed{% else %}Paid (demo){% endif %}</h3>
+                        <p>{{ item.amount|floatformat:2 }} {{ item.currency }} · {{ item.get_method_display }} · {{ item.paid_at|date:"j M Y, g:i A" }}</p>
+                        <small>Recorded by {% if item.recorded_by %}{{ item.recorded_by.username }}{% else %}customer{% endif %} on {{ item.recorded_at|date:"j M Y, g:i A" }}</small>
+                        {% if item.reversed_at %}
+                            <small>Reversed by {{ item.reversed_by.username }} on {{ item.reversed_at|date:"j M Y, g:i A" }}</small>
+                            <p>Private reason · {{ item.reversal_reason }}</p>
+                        {% endif %}
+                    </article>
+                {% empty %}
+                    <p>No mock payments recorded.</p>
+                {% endfor %}
+            </section>
+        </div>
+        <div>
+            <section class="decision">
+                <h2>Agreed amount · {{ quote.amount|floatformat:2 }} {{ quote.currency }}</h2>
+                {% if payment %}
+                    <p>Paid (demo) · {{ payment.reference }}</p>
+                    <p>Reversing will mark this receipt as reversed. You can then record a replacement.</p>
+                {% else %}
+                    <p>Awaiting payment confirmation. Record a simulated collection or let the customer use demo checkout.</p>
+                {% endif %}
+                <form class="quote-form" method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="revision" value="{{ booking.review_revision }}">
+                    {{ form.as_div }}
+                    {% if payment %}
+                        <input type="hidden" name="receipt" value="{{ payment.reference }}">
+                        <button name="action" value="reverse">Reverse mock payment</button>
+                    {% else %}
+                        <button name="action" value="record">Record mock payment</button>
+                    {% endif %}
+                </form>
+            </section>
+        </div>
+    </div>
+{% endblock %}

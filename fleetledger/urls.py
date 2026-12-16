@@ -3,7 +3,7 @@ from django.urls import include, path
 
 from accounts.admin import platform_admin
 from accounts import activity, views
-from operations import company_finance, reports, transactions
+from operations import company_finance, explanations, reports, transactions
 
 urlpatterns = [
     path("", views.staff_home, name="staff_home"),
@@ -17,6 +17,7 @@ urlpatterns = [
     path("reports/vehicles/", reports.vehicle_report, name="vehicle_report"),
     path("reports/transactions/", transactions.transaction_report, name="transaction_report"),
     path("reports/company/", company_finance.report, name="company_report"),
+    path("reports/explain/", explanations.explain_change, name="explain_change"),
     path("company/transactions/add/", company_finance.entry, name="company_transaction_add"),
     path("company/transactions/<int:pk>/", company_finance.entry, name="company_transaction_edit"),
     path("employees/", include("employees.urls")),

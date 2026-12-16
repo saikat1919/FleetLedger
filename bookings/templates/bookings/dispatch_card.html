@@ -1,0 +1,34 @@
+{% load tz %}
+{% timezone dispatch.zone %}
+<section class="dispatch-card" aria-label="Dispatch summary">
+    <div class="dispatch-heading">
+        {% if expanded %}<h1>Dispatch summary</h1>{% else %}<h2>Dispatch summary</h2>{% endif %}
+        <span>{{ dispatch.date|date:"j M Y" }} · Checked {{ dispatch.checked|date:"g:i:s A" }} ({{ dispatch.zone }})</span>
+    </div>
+    <p>{% if dispatch.admin %}{{ dispatch.vehicle|default:"All vehicles" }} · {{ dispatch.manager|default:"All managers" }}{% else %}My current assignments{% endif %} · Progress reports due every {{ dispatch.interval }} minute{{ dispatch.interval|pluralize }}</p>
+    <dl class="dispatch-counts">
+        {% for label, count in dispatch.counts.items %}
+            <div {% if count %}class="attention"{% endif %}><dt>{{ label }}</dt><dd>{{ count }}</dd></div>
+        {% endfor %}
+    </dl>
+    {% if dispatch.attention %}
+        <p><strong>{{ dispatch.attention|length }} booking{{ dispatch.attention|length|pluralize }} need{{ dispatch.attention|length|pluralize:"s," }} attention.</strong>
+            {% if not expanded %}
+                {% for row in dispatch.attention|slice:":3" %}<a href="{{ row.link }}">{{ row.reference }}</a> {% endfor %}
+            {% endif %}
+        </p>
+    {% else %}
+        <p>No dispatch issues match this scope.</p>
+    {% endif %}
+    <div class="dispatch-tools">
+        {% if not expanded %}<a href="{% url 'bookings:dispatch_summary' %}">View dispatch details</a>{% endif %}
+        <form method="post" action="{% url 'bookings:dispatch_summary' %}">
+            {% csrf_token %}
+            {% if dispatch.vehicle %}<input type="hidden" name="vehicle" value="{{ dispatch.vehicle.pk }}">{% endif %}
+            {% if dispatch.manager %}<input type="hidden" name="manager" value="{{ dispatch.manager.pk }}">{% endif %}
+            <button name="action" value="generate">Generate summary</button>
+        </form>
+        <a href="{% url 'bookings:dispatch_summary' %}?vehicle={{ dispatch.vehicle.pk }}&amp;manager={{ dispatch.manager.pk }}">Refresh</a>
+    </div>
+</section>
+{% endtimezone %}

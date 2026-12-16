@@ -54,6 +54,8 @@
 .account button { width: auto; background: none; border: 0; padding: .35rem 0 .35rem .7rem; font-size: inherit; }
 .account a:hover, .account button:hover { text-decoration: underline; }
 
+.recovery-alert { padding: 1rem; border-radius: .6rem; background: #fff1df; color: #793910; }
+.recovery-alert a { color: inherit; text-decoration: underline; }
 main.workspace {
     margin: 0 0 0 15.5rem;
     width: auto;

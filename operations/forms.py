@@ -64,6 +64,16 @@ class IncomeForm(forms.Form):
         return data
 
 
+class ReceiptReviewForm(forms.Form):
+    vendor = forms.CharField(required=False, max_length=80)
+    number = forms.CharField(label="Receipt number", required=False, max_length=40)
+    date = forms.DateField(label="Receipt date", required=False, widget=forms.DateInput(attrs={"type": "date"}))
+    total = forms.DecimalField(label="Receipt total", required=False, min_value=Decimal("0.01"),
+                               max_digits=14, decimal_places=2)
+    confirmed = forms.BooleanField(label="I checked the vehicle, operating date, category and expense amount. "
+                                         "For fuel, I confirm this day’s share.")
+
+
 class ExpenseForm(forms.ModelForm):
     amount = forms.DecimalField(min_value=Decimal("0.01"), max_digits=14, decimal_places=2)
 

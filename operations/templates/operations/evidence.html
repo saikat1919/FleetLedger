@@ -1,0 +1,16 @@
+{% extends "accounts/base.html" %}
+{% block title %}Expense receipt{% endblock %}
+{% block main_attributes %} class="receipt-form"{% endblock %}
+{% block content %}
+    <a href="{% url 'expenses:list' %}?date={{ receipt.day|date:'Y-m-d' }}">Back to vehicle expenses</a>
+    <h1>Receipt for expense #{{ receipt.expense_id }}</h1>
+    <p>{{ receipt.vehicle }} · {{ receipt.day }} · {{ receipt.expense.get_kind_display }} · {{ receipt.expense.amount }} {{ receipt.expense.currency }}</p>
+    {% if receipt.expense.removed %}<p role="alert">Expense removed</p>{% endif %}
+    {% include "operations/receipt_source.html" %}
+    <h2>Reviewed receipt</h2>
+    {% with fields=receipt.reviewed_fields %}
+        <p>{{ fields.vendor }} · {{ fields.number }} · {{ fields.date }} · {{ fields.total }} {{ fields.currency }}</p>
+    {% endwith %}
+    <p>Reviewed by {{ receipt.reviewed_by.username }} on {{ receipt.reviewed_at }}</p>
+    {% if receipt.override_reason and user.role == "company_admin" %}<p>Duplicate review · {{ receipt.override_reason }}</p>{% endif %}
+{% endblock %}

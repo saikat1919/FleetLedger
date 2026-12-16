@@ -28,6 +28,18 @@ class Company(models.Model):
         validators=[validate_time_zone],
     )
     is_active = models.BooleanField(default=True, verbose_name="active")
+    reactivated_at = models.DateTimeField(null=True, editable=False)
+    dispatch_ai_allowed = models.BooleanField("Allow Groq dispatch summaries", default=False)
+    dispatch_ai_enabled = models.BooleanField(default=False)
+    profit_ai_allowed = models.BooleanField("Allow Groq profit explanations", default=False)
+    profit_ai_enabled = models.BooleanField(default=False)
+    receipt_ai_allowed = models.BooleanField("Allow receipt scanning", default=False)
+    receipt_ai_enabled = models.BooleanField(default=False)
+    update_ai_allowed = models.BooleanField("Allow Groq customer update drafts", default=False)
+    update_ai_enabled = models.BooleanField(default=False)
+    quote_ai_allowed = models.BooleanField("Allow Groq quote comparisons", default=False)
+    quote_ai_enabled = models.BooleanField(default=False)
+    progress_interval_minutes = models.PositiveIntegerField(default=60)
 
     def __str__(self):
         return self.name
@@ -57,6 +69,13 @@ class User(AbstractUser):
     must_change_password = models.BooleanField(default=False)
 
     objects = UserManager()
+
+    def get_session_auth_hash(self):
+        # A staff session left idle through a suspension must not resume automatically.
+        value = super().get_session_auth_hash()
+        if self.company_id and self.company.reactivated_at:
+            return f"{value}:{self.company.reactivated_at.timestamp()}"
+        return value
 
     class Meta:
         constraints = [

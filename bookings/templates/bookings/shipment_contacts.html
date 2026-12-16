@@ -1,0 +1,14 @@
+<div class="columns">
+    <div>
+        <h3>Pickup</h3>
+        {% if show_addresses %}<p>{{ booking.pickup_address }}, {{ booking.pickup_area }}</p>{% endif %}
+        <p>{{ contacts.pickup_name }} · {{ contacts.pickup_phone }}</p>
+        {% if contacts.pickup_instructions %}<p>{{ contacts.pickup_instructions }}</p>{% endif %}
+    </div>
+    <div>
+        <h3>Delivery</h3>
+        {% if show_addresses %}<p>{{ booking.delivery_address }}, {{ booking.delivery_area }}</p>{% endif %}
+        <p>{{ contacts.delivery_name }} · {{ contacts.delivery_phone }}</p>
+        {% if contacts.delivery_instructions %}<p>{{ contacts.delivery_instructions }}</p>{% endif %}
+    </div>
+</div>

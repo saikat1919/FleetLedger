@@ -1,0 +1,49 @@
+{% extends "accounts/base.html" %}
+{% load static tz %}
+{% block title %}Replace assignment · {{ booking.reference }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'bookings/queue.css' %}">{% endblock %}
+{% block main_attributes %} class="requests"{% endblock %}
+{% block content %}
+    <a href="{% url 'bookings:review' booking.reference %}">← Back to {{ booking.reference }}</a>
+    <h1>Replace vehicle or driver</h1>
+    {% timezone booking.time_zone %}
+        <p>{{ booking.pickup_area }} → {{ booking.delivery_area }} · {{ booking.goods }} · {{ booking.weight_kg }} kg</p>
+        <div class="review-grid">
+            <div>
+                <section class="decision">
+                    <h2>Current reservation</h2>
+                    <p>{{ slot.vehicle.vehicle_code }} · Driver {{ slot.driver.name }} · Manager {{ slot.manager.name }}</p>
+                    <p>{{ slot.starts_at|date:"j M Y, g:i A" }} – {{ slot.ends_at|date:"j M Y, g:i A" }} ({{ booking.time_zone }}), including turnaround.</p>
+                </section>
+                <section>
+                    {% include "bookings/quote_summary.html" with quote=slot.quote %}
+                    {% if booking.dimensions %}<p>Dimensions · {{ booking.dimensions }}</p>{% endif %}
+                    {% if booking.handling_instructions %}<p>Handling · {{ booking.handling_instructions }}</p>{% endif %}
+                    {% if booking.loading_notes %}<p>Loading · {{ booking.loading_notes }}</p>{% endif %}
+                    {% if booking.status == "confirmed" and not booking.pending_cancellation %}
+                        <p>For different terms, <a href="{% url 'bookings:propose' booking.reference %}">propose a change for customer approval</a>.</p>
+                    {% endif %}
+                </section>
+            </div>
+            <div>
+                <section>
+                    <h2>Replacement</h2>
+                    <p>Only active {{ slot.quote.vehicle_type }} vehicles with an assigned driver and manager are eligible.</p>
+                    <p>To change the driver on the same vehicle, update its <a href="{% url 'vehicles:assignments' slot.vehicle.pk %}">fleet assignments</a> first, then return here.</p>
+                    {% if form.candidates %}
+                        <p>Check the full capacity requirement of <strong>{{ slot.quote.capacity }}</strong> and at least {{ form.minimum }} kg of payload.</p>
+                        <form method="post" class="quote-form">
+                            {% csrf_token %}
+                            <input type="hidden" name="revision" value="{{ booking.review_revision }}">
+                            <input type="hidden" name="slot" value="{{ slot.pk }}">
+                            {{ form.as_div }}
+                            <button>Replace assignment</button>
+                        </form>
+                    {% else %}
+                        <p>No alternative assignments available. <a href="{% url 'vehicles:list' %}">Open vehicle register</a></p>
+                    {% endif %}
+                </section>
+            </div>
+        </div>
+    {% endtimezone %}
+{% endblock %}

@@ -11,6 +11,7 @@
     </form>
     {% if start %}
         <h2>{{ start|date:"F Y" }} · {{ user.company.name }}</h2>
+        <a href="{% url 'explain_change' %}?start={{ start|date:'Y-m-d' }}&amp;end={{ end|date:'Y-m-d' }}">Explain change</a>
         <p>Recorded through {{ end }} · <a href="?month={{ start|date:'Y-m' }}&amp;download=summary">Download summary CSV</a></p>
         {% if pending_income %}
             <p role="status">Income is pending for {{ pending_income }} recorded vehicle day{{ pending_income|pluralize }}. Totals include recorded expenses.</p>

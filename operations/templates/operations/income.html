@@ -9,6 +9,9 @@
     </form>
     {% if day %}
         <h2>{{ day }}</h2>
+        {% if user.role == "company_admin" %}
+            <p><a href="{% url 'bookings:revenue' %}?month={{ day|date:'Y-m' }}">Booking revenue for {{ day|date:"F Y" }}</a></p>
+        {% endif %}
         {% if closed %}<p>This month is finalized.</p>{% endif %}
         {% for vehicle in vehicles %}
             {% with entry=vehicle.day_entries.0 %}
@@ -16,6 +19,12 @@
                     <h3>{{ vehicle.vehicle_code }}</h3>
                     {% if entry %}
                         <p>{% if entry.amount %}{{ entry.amount }} {{ entry.currency }}{% else %}No Income{% endif %}</p>
+                        {% if user.role == "company_admin" and entry.linked_amount %}
+                            <p>Linked bookings · {{ entry.linked_amount|floatformat:2 }} {{ entry.currency }}</p>
+                            {% for item in entry.booking_contributions.all %}
+                                <p><a href="{% url 'bookings:reconcile' item.booking.reference %}">{{ item.booking.reference }}</a> · {{ item.amount|floatformat:2 }}</p>
+                            {% endfor %}
+                        {% endif %}
                     {% else %}
                         <p>Pending</p>
                     {% endif %}

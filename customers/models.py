@@ -1,7 +1,7 @@
 from django.contrib.auth.base_user import AbstractBaseUser
 from django.db import models
 
-from bookings.models import CompanyBookingProfile
+from bookings.models import BookingEvent, CompanyBookingProfile
 
 
 class CustomerAccount(AbstractBaseUser):
@@ -13,15 +13,27 @@ class CustomerAccount(AbstractBaseUser):
     email = models.EmailField(unique=True)
     phone = models.CharField(max_length=30)
     state = models.CharField(max_length=10, choices=State.choices, default=State.ACTIVE)
+    session_version = models.PositiveIntegerField(default=0, editable=False)
     verified_at = models.DateTimeField(null=True)
     terms_version = models.CharField(max_length=30)
     accepted_at = models.DateTimeField(auto_now_add=True)
 
     USERNAME_FIELD = "email"
 
+    def __str__(self):
+        return f"Customer #{self.pk}"
+
     @property
     def is_active(self):
         return self.state == self.State.ACTIVE
+
+    @property
+    def notifications(self):
+        return BookingEvent.objects.filter(booking__customer=self).select_related("booking").order_by("-recorded_at", "-pk")
+
+    @property
+    def unread_notifications(self):
+        return self.notifications.filter(read_at=None)
 
     def save(self, *args, **kwargs):
         self.email = self.email.strip().lower()

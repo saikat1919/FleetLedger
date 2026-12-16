@@ -1,0 +1,75 @@
+{% extends "accounts/base.html" %}
+{% load static %}
+{% block title %}Booking schedule{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'bookings/queue.css' %}">{% endblock %}
+{% block main_attributes %} class="requests"{% endblock %}
+{% block content %}
+    <a href="{% url 'staff_home' %}">← Back to workspace</a> · <a href="{% url 'bookings:queue' %}">Booking requests</a>
+    <h1>Booking schedule</h1>
+    <p>{{ company.name }} · All times use {{ company.time_zone }}. Reservation end times include turnaround.</p>
+    <div class="review-grid">
+        <div>
+            <section>
+                <h2>Active reservations</h2>
+                {% for row in rows %}
+                    {% with slot=row.slot %}
+                        <article>
+                            <h3>{{ slot.vehicle.vehicle_code }} · Driver {{ slot.driver.name }}</h3>
+                            <p>{{ slot.booking.get_status_display }} · <a href="{% url 'bookings:progress' slot.booking.reference %}">Update trip progress</a></p>
+                            {% include "bookings/incident_link.html" with booking=slot.booking %}
+                            <p>Manager {{ slot.manager.name }} · Pickup {{ slot.quote.pickup_start|date:"j M Y, g:i A" }} – {{ slot.quote.pickup_end|date:"j M Y, g:i A" }}</p>
+                            <p>{{ slot.starts_at|date:"j M Y, g:i A" }} – {{ slot.ends_at|date:"j M Y, g:i A" }}</p>
+                            <a href="{% url 'bookings:review' slot.booking.reference %}">{{ slot.booking.reference }} · {{ slot.booking.pickup_area }} → {{ slot.booking.delivery_area }}</a>
+                            {% if slot.booking.needs_recovery %}
+                                <p class="conflict">Dispatch on hold. <a href="{% url 'bookings:review' slot.booking.reference %}">Review after reactivation</a></p>
+                            {% endif %}
+                            {% if slot.booking.pending_cancellation %}
+                                <p class="conflict">Cancellation pending. Keep this slot reserved.</p>
+                            {% elif slot.booking.pending_reschedule %}
+                                <p>Change pending. The current slot is still reserved.</p>
+                            {% endif %}
+                            {% if row.problem %}<p class="conflict"><strong>Needs attention</strong> · {{ row.problem }}</p>{% endif %}
+                            {% for risk in row.risks %}<p class="conflict">{{ risk }}</p>{% endfor %}
+                            {% if slot.booking.awaiting_pickup %}
+                                {% if slot.quote.pickup_end > now %}
+                                    <p><a href="{% url 'bookings:replace' slot.booking.reference %}">Replace vehicle or driver</a></p>
+                                {% else %}
+                                    <p class="conflict">Pickup window missed. Check the trip and report a delay.</p>
+                                {% endif %}
+                            {% endif %}
+                        </article>
+                    {% endwith %}
+                {% empty %}
+                    <p>No active reservations.</p>
+                {% endfor %}
+            </section>
+            <section>
+                <h2>Availability blocks</h2>
+                {% for block in blocks %}
+                    <article>
+                        <h3>{% if block.vehicle %}Vehicle · {{ block.vehicle }}{% else %}Driver · {{ block.driver }}{% endif %}</h3>
+                        <p>{{ block.starts_at|date:"j M Y, g:i A" }} – {{ block.ends_at|date:"j M Y, g:i A" }}</p>
+                        <p>{{ block.reason }}</p>
+                        <form method="post" action="{% url 'bookings:cancel_block' block.pk %}">
+                            {% csrf_token %}
+                            <button class="remove-block">Remove block</button>
+                        </form>
+                    </article>
+                {% empty %}
+                    <p>No current or upcoming blocks.</p>
+                {% endfor %}
+            </section>
+        </div>
+        <div>
+            <section>
+                <h2>Block a vehicle or driver</h2>
+                <p>Select one resource for maintenance, outside work or other downtime. Existing bookings stay confirmed and any conflicts appear here.</p>
+                <form class="quote-form" method="post">
+                    {% csrf_token %}
+                    {{ form.as_div }}
+                    <button>Add block</button>
+                </form>
+            </section>
+        </div>
+    </div>
+{% endblock %}

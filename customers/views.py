@@ -5,14 +5,15 @@ from django.contrib.auth.hashers import make_password
 from django.core.cache import cache
 from django.core.paginator import Paginator
 from django.db.models import Case, When
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from bookings.models import Booking, CompanyBookingProfile
+from bookings.forms import BookingSearchForm
+from bookings.models import Booking, BookingQuote, CompanyBookingProfile
 from bookings.quotes import expire_quotes
 from .forms import CustomerPasswordChangeForm, ProfileForm, RegistrationForm, SignInForm
 from .models import CustomerAccount
@@ -148,16 +149,57 @@ def my_bookings(request):
     if not customer:
         return redirect("customers:login")
     expire_quotes(customer.bookings.all())
-    quotes_first = Case(When(status=Booking.Status.QUOTED, then=0), default=1)
-    bookings = customer.bookings.select_related("company").prefetch_related("quotes")
-    bookings = bookings.order_by(quotes_first, "-requested_at", "-pk")
-    search = request.GET.get("reference", "").strip()
-    if search:
-        bookings = bookings.filter(reference__icontains=search)
+    view = request.GET.get("view", "all")
+    if view not in ("active", "history"):
+        view = "all"
+    statuses = {"all": Booking.Status, "active": Booking.ACTIVE_BOOKINGS, "history": Booking.HISTORY}
+    form = BookingSearchForm(request.GET, statuses[view])
+    open_quotes = BookingQuote.objects.filter(booking__customer=customer, status=BookingQuote.Status.OPEN)
+    quotes_first = Case(When(pk__in=open_quotes.values("booking_id"), then=0),
+                        When(status__in=Booking.ACTIVE_TRIPS, then=1), default=2)
+    bookings = customer.bookings.select_related("company", "delivery", "failure")
+    bookings = bookings.prefetch_related("quotes", "changes", "events", "payments")
+    bookings = form.filter_bookings(bookings).order_by(quotes_first, "-requested_at", "-pk")
     results = Paginator(bookings, 10).get_page(request.GET.get("p"))
     return render(request, "customers/my_bookings.html", {
-        "customer": customer, "page": company_page(request), "bookings": results, "search": search,
+        "customer": customer, "page": company_page(request), "bookings": results, "view": view, "form": form,
+        "recent_notices": customer.unread_notifications[:3],
     })
+
+
+@never_cache
+@require_GET
+def notifications(request):
+    customer = current_customer(request)
+    if not customer:
+        return redirect("customers:login")
+    expire_quotes(customer.bookings.all())
+    unread_only = request.GET.get("unread") == "1"
+    unread = customer.unread_notifications
+    notices = unread if unread_only else customer.notifications
+    # A new notice arriving after the page loads should stay unread.
+    through = unread.order_by("-pk").values_list("pk", flat=True).first()
+    results = Paginator(notices, 10).get_page(request.GET.get("p"))
+    return render(request, "customers/notifications.html", {
+        "customer": customer, "page": company_page(request), "notices": results,
+        "unread_only": unread_only, "through": through,
+    })
+
+
+@never_cache
+@require_POST
+def mark_read(request, pk, mark_all=False):
+    customer = current_customer(request)
+    if not customer:
+        return redirect("customers:login")
+    notice = get_object_or_404(customer.notifications, pk=pk)
+    unread = customer.unread_notifications
+    if mark_all:
+        unread = unread.filter(pk__lte=notice.pk)
+    else:
+        unread = unread.filter(pk=notice.pk)
+    unread.update(read_at=timezone.now())
+    return redirect(reverse("customers:notifications", query=request.GET))
 
 
 @never_cache
@@ -206,4 +248,4 @@ def change_password(request):
         messages.success(request, "Your password has been changed.")
         return redirect("customers:my_bookings")
 
-    return render(request, "customers/change_password.html", {"form": form})
+    return render(request, "customers/change_password.html", {"form": form, "customer": customer})

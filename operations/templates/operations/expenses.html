@@ -4,9 +4,22 @@
 {% block content %}
     <a href="{% url 'staff_home' %}">Back to workspace</a>
     <h1>Vehicle expenses</h1>
+    {% if user.role == 'company_admin' and user.company.receipt_ai_allowed %}
+        <details>
+            <summary>Receipt settings</summary>
+            <form method="post" action="{% url 'expenses:receipt_settings' %}">
+                {% csrf_token %}
+                <p><label><input type="checkbox" name="enabled" {% if user.company.receipt_ai_enabled %}checked{% endif %}> Enable receipt scanning</label></p>
+                <button>Save settings</button>
+            </form>
+        </details>
+    {% endif %}
     <form method="get">{{ date_form.as_p }}<button>View day</button></form>
     {% if day %}
         <h2>{{ day }}</h2>
+        {% for draft in drafts %}
+            <p><a href="{% url 'expenses:receipt' draft.pk %}">Review {{ draft.vehicle }} receipt draft · {{ draft.facts.vendor|default:"Unknown vendor" }}</a></p>
+        {% endfor %}
         {% if closed %}<p>This month is finalized.</p>{% endif %}
         {% for vehicle in vehicles %}
             <section id="vehicle-{{ vehicle.pk }}">
@@ -17,6 +30,7 @@
                         {{ expense.get_kind_display }}{% if expense.category %} · {{ expense.category }}{% endif %}
                         · {{ expense.amount }} {{ expense.currency }} · {{ expense.created_by.username }}
                         {% if expense.details %}<p>{{ expense.details }}</p>{% endif %}
+                        {% if expense.receipt %}<a href="{% url 'expenses:receipt' expense.receipt.pk %}">View receipt</a>{% endif %}
                         {% if not closed and user.role == "company_admin" %}
                             <a href="{% url 'expenses:edit' vehicle.pk day|date:'Y-m-d' expense.pk %}">Edit expense</a>
                         {% endif %}
@@ -39,6 +53,7 @@
                     {% if change.before %}<p>Before: {{ change.before.kind }} {{ change.before.category }} · {{ change.before.amount }} {{ change.before.currency }} {{ change.before.details }}</p>{% endif %}
                     {% if change.after %}<p>After: {{ change.after.kind }} {{ change.after.category }} · {{ change.after.amount }} {{ change.after.currency }} {{ change.after.details }}</p>{% endif %}
                     {% if change.reason %}<p>{{ change.reason }}</p>{% endif %}
+                    {% if change.expense.receipt %}<a href="{% url 'expenses:receipt' change.expense.receipt.pk %}">View receipt</a>{% endif %}
                 </article>
             {% endfor %}
             {% endtimezone %}

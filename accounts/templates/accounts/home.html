@@ -10,6 +10,9 @@
         <nav id="workspace-menu" aria-label="Staff workspace">
             <a href="{% url 'staff_home' %}" aria-current="page">Overview</a>
             <h2>Daily operations</h2>
+            {% if user.role == "manager" %}
+                <a href="{% url 'bookings:assigned' %}">Assigned bookings</a>
+            {% endif %}
             <a href="{% url 'operations:income' %}?date={{ day|date:'Y-m-d' }}">Daily vehicle income</a>
             <a href="{% url 'expenses:list' %}?date={{ day|date:'Y-m-d' }}">Vehicle expenses</a>
             <a href="{% url 'mileage:list' %}?date={{ day|date:'Y-m-d' }}">Daily vehicle mileage</a>
@@ -22,6 +25,10 @@
                 <a href="{% url 'employees:payroll' %}?month={{ day|date:'Y-m' }}">Monthly payroll preview</a>
                 <h2>Administration</h2>
                 <a href="{% url 'bookings:queue' %}">Booking requests</a>
+                <a href="{% url 'bookings:schedule' %}">Booking schedule</a>
+                <a href="{% url 'bookings:queue' %}?stage=active">Active trips</a>
+                <a href="{% url 'bookings:queue' %}?stage=history">Booking history</a>
+                <a href="{% url 'bookings:revenue' %}?month={{ day|date:'Y-m' }}">Booking revenue</a>
                 <a href="{% url 'bookings:settings' %}">Public booking page</a>
                 <a href="{% url 'activity_history' %}?date={{ day|date:'Y-m-d' }}">Activity history</a>
                 <a href="{% url 'vehicles:list' %}">Vehicle register</a>
@@ -56,6 +63,13 @@
             {% if selected or day != today %}<a href="{% url 'staff_home' %}">Reset</a>{% endif %}
         </form>
     </div>
+    {% if recovery_count %}
+        <p class="recovery-alert" role="status">
+            <strong>Company reactivated.</strong>
+            <a href="{% url 'bookings:queue' %}?stage=recovery">Review {{ recovery_count }} affected booking{{ recovery_count|pluralize }}</a>
+            before resuming dispatch.
+        </p>
+    {% endif %}
     {% if date_form.errors or vehicle_form.errors %}
         {{ date_form.date.errors }}
         {{ vehicle_form.vehicle.errors }}

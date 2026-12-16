@@ -17,6 +17,8 @@ from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST
 
+from bookings.models import BookingRevenue
+from bookings.revenue import unresolved_bookings
 from operations.models import ClosedMonth, DailyIncome, DailyMileage, Expense
 from operations.reports import assignment_dates, financial_days
 from vehicles.models import Assignment, Vehicle
@@ -183,6 +185,7 @@ def monthly_payroll(company, start, today):
         totals[plan.currency] += balance
 
     return {
+        "unresolved_bookings": unresolved_bookings(company, start),
         "start": start, "through": through, "working_days": working_days, "lines": lines,
         "totals": dict(totals), "incomplete": any("payable" not in line for line in lines),
         "missing_calendar": "Schedule not configured" in calendar.values(),
@@ -244,7 +247,8 @@ def payroll_snapshot(company, payroll):
     transactions = company.transactions.filter(date__range=dates, removed_at__isnull=True)
     transaction_ids = list(transactions.order_by("pk").values_list("pk", flat=True))
     review = [company.pk, payroll["start"], payroll["working_days"], payroll["missing_calendar"],
-              payroll["handovers"], rows, adjustment_ids, transaction_ids, income, expenses, mileage, attendance]
+              payroll["handovers"], rows, adjustment_ids, transaction_ids, income, expenses, mileage, attendance,
+              payroll["unresolved_bookings"]]
     version = signing.Signer().signature(json.dumps(review, cls=DjangoJSONEncoder, sort_keys=True))
     return rows, version
 
@@ -341,10 +345,21 @@ def finalize(request):
         messages.error(request, "Payroll changed or a monthly entry was updated. Review the month before confirming.")
         return redirect(destination)
 
+    unresolved = payroll["unresolved_bookings"]
+    reason = request.POST.get("booking_reason", "").strip() if unresolved else ""
+    if unresolved and (request.POST.get("review_bookings") != "yes" or not 1 <= len(reason) <= 250):
+        messages.error(request, "Review the unresolved bookings and give a reason before finalizing.")
+        return redirect(destination)
+
     closed_month = ClosedMonth.objects.create(company=company, month_start=start)
+    if unresolved:
+        BookingRevenue.objects.filter(
+            booking__company=company, recognition_date__range=(start, payroll["through"]), income=None,
+        ).update(exception="The delivery month is finalized.")
     run = PayrollRun.objects.create(
         closed_month=closed_month, finalized_by=request.user, working_days=payroll["working_days"],
         missing_calendar=payroll["missing_calendar"], handovers=payroll["handovers"],
+        unresolved_bookings=unresolved, booking_review_reason=reason,
     )
     for row in rows:
         run.lines.create(**row)

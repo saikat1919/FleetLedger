@@ -1,0 +1,47 @@
+{% url 'bookings:customer_change' booking.reference as change_url %}
+{% if booking.status == "requested" or booking.status == "quoted" %}
+    <section>
+        <details>
+            <summary>Withdraw request</summary>
+            <p>This closes your request and any open quote immediately. No fee applies.</p>
+            <form method="post" action="{{ change_url }}">
+                {% csrf_token %}
+                <input type="hidden" name="revision" value="{{ booking.review_revision }}">
+                <button name="action" value="withdraw">Confirm withdrawal</button>
+            </form>
+        </details>
+    </section>
+{% elif booking.status == "confirmed" and not booking.pending_cancellation %}
+    <section>
+        <h2>Manage booking</h2>
+        {% if booking.pending_reschedule %}
+            {% with change=booking.pending_reschedule %}
+                {% if change.pickup_start %}
+                    <p>Your requested window · {{ change.pickup_start|date:"j M Y, g:i A" }} – {{ change.pickup_end|date:"j M Y, g:i A" }} ({{ booking.time_zone }})</p>
+                {% endif %}
+            {% endwith %}
+        {% else %}
+            <details {% if reschedule_form.errors %}open{% endif %}>
+                <summary>Request a different pickup time</summary>
+                <p>Choose a future window in {{ booking.time_zone }}. Your original booking stays in place until you accept a revised offer. For a different route or cargo, cancel and start a new request.</p>
+                <form method="post" action="{{ change_url }}">
+                    {% csrf_token %}
+                    <input type="hidden" name="revision" value="{{ booking.review_revision }}">
+                    {{ reschedule_form.as_div }}
+                    <button class="button" name="action" value="reschedule">Request reschedule</button>
+                </form>
+            </details>
+        {% endif %}
+        <details>
+            <summary>Request cancellation</summary>
+            <p>The company must approve your cancellation. No fee applies.</p>
+            <form method="post" action="{{ change_url }}">
+                {% csrf_token %}
+                <input type="hidden" name="revision" value="{{ booking.review_revision }}">
+                <label for="reason">Reason for cancelling</label>
+                <textarea name="reason" id="reason" rows="2" maxlength="180" required></textarea>
+                <button name="action" value="cancel">Send cancellation request</button>
+            </form>
+        </details>
+    </section>
+{% endif %}

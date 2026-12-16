@@ -1,0 +1,77 @@
+{% extends "accounts/base.html" %}
+{% load static tz %}
+{% block title %}Dispatch summary{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'bookings/queue.css' %}">{% endblock %}
+{% block main_attributes %} class="requests"{% endblock %}
+{% block content %}
+    {% if options %}
+        <a href="{% url 'bookings:queue' %}">← Booking requests</a> · <a href="{% url 'bookings:schedule' %}">Dispatch schedule</a>
+        <details class="dispatch-options" {% if options.errors %}open{% endif %}>
+            <summary>Dispatch settings</summary>
+            <form method="post" class="filters">
+                {% csrf_token %}
+                {{ options.as_div }}
+                <button name="action" value="settings">Save settings</button>
+            </form>
+            <p>Generating suggestions sends anonymous job numbers, statuses, issue labels and timing flags to Groq.</p>
+            {% if not user.company.dispatch_ai_allowed %}<p>Dispatch suggestions need platform approval.</p>{% endif %}
+            {% if not user.company.update_ai_allowed %}<p>Customer update drafts need platform approval.</p>{% endif %}
+            {% if not model_configured %}<p>No Groq API key configured. Rule-based summaries are available.</p>{% endif %}
+        </details>
+        <form class="filters" method="get">
+            {{ filters.as_div }}
+            <button>Apply filters</button>
+            <a href="{% url 'bookings:dispatch_summary' %}">Reset</a>
+        </form>
+        <small>Vehicle and manager filters exclude requests without a reservation.</small>
+    {% else %}
+        <a href="{% url 'bookings:assigned' %}">← Assigned bookings</a>
+    {% endif %}
+    {% if dispatch %}
+        {% include "bookings/dispatch_card.html" with expanded=True %}
+        {% timezone dispatch.zone %}
+            {% if dispatch.outcome %}
+                <section class="decision" aria-label="Generated summary">
+                    {% if dispatch.result %}
+                        <h2>Groq AI suggestions</h2>
+                        <p>AI selected a priority for each highlighted booking. Check the source before acting.</p>
+                    {% else %}
+                        <h2>Rule-based summary</h2>
+                        {% if dispatch.outcome == "stale" %}
+                            <p>Dispatch data or access changed. These suggestions use the refreshed list.</p>
+                        {% elif dispatch.outcome == "limit" %}
+                            <p>The hourly AI request limit was reached.</p>
+                        {% elif dispatch.outcome != "off" %}
+                            <p>Groq is temporarily unavailable. Showing the current dispatch facts.</p>
+                        {% endif %}
+                    {% endif %}
+                    {% for row, issue, suggestion in dispatch.highlights %}
+                        <p>
+                            <a href="{{ row.link }}">{{ row.reference }}</a> · {{ row.status }} · <strong>{{ issue }}</strong>
+                            {% if row.expected %} · {% if row.eta %}ETA {{ row.eta|date:"j M, g:i A" }}{% else %}ETA unavailable{% endif %}{% endif %}
+                            <br>{{ suggestion }}
+                        </p>
+                    {% endfor %}
+                    {% if dispatch.result %}
+                        <form method="post">
+                            {% csrf_token %}
+                            <input type="hidden" name="result" value="{{ dispatch.result }}">
+                            <button class="remove-block" name="action" value="flag">Flag inaccurate suggestion</button>
+                        </form>
+                    {% endif %}
+                </section>
+            {% endif %}
+            {% if dispatch.attention %}<h2>Needs attention</h2>{% endif %}
+            {% for row in dispatch.attention %}
+                {% include "bookings/dispatch_row.html" %}
+            {% endfor %}
+            {% if dispatch.scheduled %}<h2>Other scheduled trips</h2>{% endif %}
+            {% for row in dispatch.scheduled %}
+                {% include "bookings/dispatch_row.html" %}
+            {% endfor %}
+        {% endtimezone %}
+    {% else %}
+        <h1>Dispatch summary</h1>
+        <p>Check the filters or reset them to see your bookings.</p>
+    {% endif %}
+{% endblock %}

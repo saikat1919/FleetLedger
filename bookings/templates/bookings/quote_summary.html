@@ -1,7 +1,11 @@
-<h2>Quote {{ quote.revision }} · {{ quote.get_status_display }}</h2>
+<h2>{% if quote.change_id %}Change proposal{% else %}Quote{% endif %} {{ quote.revision }} · {{ quote.get_status_display }}</h2>
 <p><strong>{{ quote.amount|floatformat:2 }} {{ quote.currency }}</strong> · {{ quote.vehicle_type }} · {{ quote.capacity }}</p>
-<p>Proposed pickup · {{ quote.pickup_start|date:"j M Y, g:i A" }} – {{ quote.pickup_end|date:"j M Y, g:i A" }}</p>
+<p>{% if booking.status == "cancelled" or quote.status == "replaced" %}Previous{% elif quote.status == "accepted" %}Confirmed{% else %}Proposed{% endif %} pickup · {{ quote.pickup_start|date:"j M Y, g:i A" }} – {{ quote.pickup_end|date:"j M Y, g:i A" }}</p>
 <p>Estimated delivery · {{ quote.delivery_start|date:"j M Y, g:i A" }} – {{ quote.delivery_end|date:"j M Y, g:i A" }}</p>
 <p>Included service · {{ quote.service|linebreaksbr }}</p>
 <p>Terms · {{ quote.terms|linebreaksbr }}</p>
-<p>Quote expiry · {{ quote.expires_at|date:"j M Y, g:i A" }} ({{ booking.time_zone }})</p>
+{% if quote.status == "accepted" or quote.status == "replaced" %}
+    <p>Accepted · {{ quote.closed_at|date:"j M Y, g:i A" }} ({{ booking.time_zone }})</p>
+{% else %}
+    <p>Quote expiry · {{ quote.expires_at|date:"j M Y, g:i A" }} ({{ booking.time_zone }})</p>
+{% endif %}

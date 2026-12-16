@@ -1,0 +1,10 @@
+<section class="decision">
+    <h2>Delivery confirmation</h2>
+    <p>Handover recorded by {{ booking.company_name }} staff.</p>
+    <p><strong>Received by</strong> {{ booking.delivery.receiver_name }}</p>
+    <p><strong>Delivered</strong> {{ booking.delivery.handed_over_at|date:"j M Y, g:i:s A" }} ({{ booking.time_zone }})</p>
+    {% if booking.delivery.remarks %}
+        <p><strong>Remarks</strong><br>{{ booking.delivery.remarks|linebreaksbr }}</p>
+    {% endif %}
+    {% if booking.public_vehicle_label %}<p>Vehicle {{ booking.public_vehicle_label }}</p>{% endif %}
+</section>

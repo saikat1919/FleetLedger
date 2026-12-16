@@ -1,0 +1,22 @@
+{% load tz %}
+{% timezone booking.time_zone %}
+    {% if booking.is_active_trip and booking.public_vehicle_label %}
+        <p>{{ booking.agreed_quote.vehicle_type }} · Vehicle {{ booking.public_vehicle_label }}</p>
+    {% endif %}
+    {% with latest=booking.latest_progress %}
+        {% if latest %}
+            <p><strong>{{ latest.message }}</strong><br>
+                {% if latest.corrects_id %}Corrected time · {{ latest.occurred_at|date:"j M Y, g:i:s A" }} ({{ booking.time_zone }})<br>{% endif %}
+                Reported {{ latest.recorded_at|date:"j M Y, g:i A" }} ({{ booking.time_zone }})</p>
+            {% if latest.eta %}
+                <p>Revised delivery estimate · {{ latest.eta|date:"j M Y, g:i A" }} ({{ booking.time_zone }})</p>
+            {% elif latest.eta_unavailable %}
+                <p>ETA unavailable</p>
+            {% elif booking.is_active_trip %}
+                {% with quote=booking.agreed_quote %}
+                    <p>Estimated delivery · {{ quote.delivery_start|date:"j M Y, g:i A" }} – {{ quote.delivery_end|date:"j M Y, g:i A" }} ({{ booking.time_zone }})</p>
+                {% endwith %}
+            {% endif %}
+        {% endif %}
+    {% endwith %}
+{% endtimezone %}

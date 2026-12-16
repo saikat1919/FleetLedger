@@ -1,0 +1,6 @@
+<p>
+    <a href="{% url 'bookings:incidents' booking.reference %}">Manage incidents</a>
+    {% with reports=booking.open_incidents %}
+        {% if reports %}<br><strong>{{ reports|length }} open · {{ reports.0.get_category_display }}</strong>{% endif %}
+    {% endwith %}
+</p>

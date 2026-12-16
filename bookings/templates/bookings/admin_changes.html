@@ -1,0 +1,53 @@
+{% url 'bookings:admin_change' booking.reference as decision_url %}
+{% if booking.pending_cancellation %}
+    <section>
+        <h2>Cancellation requested</h2>
+        <p>{{ booking.pending_cancellation.reason }}</p>
+        <p>Approval releases the reservation immediately. No fee applies.</p>
+        <form method="post" action="{{ decision_url }}">
+            {% csrf_token %}
+            <input type="hidden" name="revision" value="{{ booking.review_revision }}">
+            <button name="action" value="approve_cancel">Approve cancellation</button>
+        </form>
+        <form method="post" action="{{ decision_url }}">
+            {% csrf_token %}
+            <input type="hidden" name="revision" value="{{ booking.review_revision }}">
+            <label for="decline_reason">Reason for declining, visible to customer</label>
+            <textarea name="reason" id="decline_reason" maxlength="180" rows="2" required></textarea>
+            <button name="action" value="decline_cancel">Decline cancellation</button>
+        </form>
+    </section>
+{% else %}
+    {% if booking.status == "confirmed" %}
+    <section>
+        <h2>Schedule and terms</h2>
+        {% with change=booking.pending_reschedule %}
+            {% if change.pickup_start %}
+                <p>Customer requested {{ change.pickup_start|date:"j M Y, g:i A" }} – {{ change.pickup_end|date:"j M Y, g:i A" }} ({{ booking.time_zone }}).</p>
+            {% endif %}
+            <p>The current reservation stays in place until the customer accepts a revised offer.</p>
+            <a href="{% url 'bookings:propose' booking.reference %}">Propose a change →</a>
+            {% if change.customer_id %}
+                <form method="post" action="{{ decision_url }}">
+                    {% csrf_token %}
+                    <input type="hidden" name="revision" value="{{ booking.review_revision }}">
+                    <label for="decline_reason">Reason for declining, visible to customer</label>
+                    <textarea name="reason" id="decline_reason" maxlength="180" rows="2" required></textarea>
+                    <button name="action" value="decline_reschedule">Decline reschedule</button>
+                </form>
+            {% endif %}
+        {% endwith %}
+    </section>
+    {% endif %}
+    <details>
+        <summary>{% if booking.is_active_trip %}Cancel before pickup{% else %}Cancel confirmed booking{% endif %}</summary>
+        <p>This releases the reservation immediately without a cancellation fee.</p>
+        <form method="post" action="{{ decision_url }}">
+            {% csrf_token %}
+            <input type="hidden" name="revision" value="{{ booking.review_revision }}">
+            <label for="cancel_reason">Reason shown to customer</label>
+            <textarea name="reason" id="cancel_reason" maxlength="180" rows="2" required></textarea>
+            <button name="action" value="cancel">Cancel booking</button>
+        </form>
+    </details>
+{% endif %}

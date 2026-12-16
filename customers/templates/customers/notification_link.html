@@ -1,0 +1,3 @@
+<a class="notice-link" href="{% url 'customers:notifications' %}{% if company_slug %}?company={{ company_slug }}{% endif %}">
+    Notifications <span class="notice-count" data-notice-count aria-live="polite" aria-atomic="true">{{ customer.unread_notifications.count }}<span class="visually-hidden"> unread</span></span>
+</a>

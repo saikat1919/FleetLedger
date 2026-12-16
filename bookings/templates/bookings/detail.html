@@ -3,21 +3,73 @@
 {% block title %}{{ booking.reference }}{% endblock %}
 {% block content %}
     {% timezone booking.time_zone %}
-        <p class="eyebrow">{{ booking.company_name }} · {{ booking.get_status_display }}</p>
+        <div data-live-bookings>
+        <p class="eyebrow" data-version="{{ booking.review_revision }}-{{ booking.company.is_active }}">{{ booking.company_name }} · {{ booking.get_status_display }}</p>
         <h1>{{ booking.reference }}</h1>
-        {% if not booking.company.is_active %}
-            <p role="alert">Company service is unavailable. You can still view your request.</p>
+        {% if booking.company.is_active and booking.needs_recovery %}
+            <p role="status">The company is reviewing your booking after a service disruption.</p>
+        {% endif %}
+        {% for message in messages %}<p role="alert">{{ message }}</p>{% endfor %}
+        {% if booking.status == "delivery_failed" %}
+            <section>
+                <h2>Delivery failed</h2>
+                <p>{{ booking.failure.failed_at|date:"j M Y, g:i A" }} ({{ booking.time_zone }}) · {{ booking.failure.reason }}</p>
+                <p>Contact {{ booking.company_name }} at {{ booking.company_contact }} about the goods. Further transport requires a new booking.</p>
+                {% if not booking.company.is_active %}
+                    <p role="alert">Company service is unavailable.</p>
+                {% elif booking.company.booking_profile.is_published and booking.company.booking_profile.vehicle_types %}
+                    <a href="{% url 'bookings:request' booking.company.booking_profile.slug %}">Request a new booking</a>
+                {% endif %}
+            </section>
+        {% elif booking.status == "delivered" %}
+            {% include "bookings/receipt.html" %}
+            <section>
+                <h2>Payment · Demo only</h2>
+                {% include "bookings/customer_payment.html" %}
+                {% if booking.payments.all %}
+                    <h3>Payment history</h3>
+                    {% for item in booking.payments.all %}
+                        <p><a href="{% url 'bookings:payment_receipt' item.reference %}">{{ item.reference }}</a>
+                            · {{ item.get_method_display }} · {{ item.amount|floatformat:2 }} {{ item.currency }}
+                            · {{ item.paid_at|date:"j M Y, g:i A" }} ({{ booking.time_zone }})
+                            {% if item.reversed_at %} · Reversed{% endif %}
+                        </p>
+                    {% endfor %}
+                {% endif %}
+            </section>
+            <p>If the delivery details are incorrect, contact {{ booking.company_name }} at {{ booking.company_contact }} and give your booking reference.</p>
+            {% if not booking.company.is_active %}<p role="alert">Company service is unavailable.</p>{% endif %}
+        {% elif not booking.company.is_active %}
+            <p role="alert">Company service is unavailable. You can still view your request. Contact {{ booking.company_contact }} for assistance.</p>
         {% elif booking.status == "declined" %}
             <p>{{ booking.company_name }} declined this request. See the reason in your booking timeline.</p>
+        {% elif booking.status == "cancelled" %}
+            <p>This booking was cancelled. No cancellation fee applies.</p>
         {% elif booking.status == "quoted" %}
             <p>{{ booking.company_name }} has sent a quote. Pickup is still subject to availability.</p>
+        {% elif booking.status == "confirmed" %}
+            <p role="status">Your booking is confirmed. Contact {{ booking.company_name }} at {{ booking.company_contact }} about your shipment.</p>
+        {% elif booking.is_active_trip %}
+            <p>For help with your shipment, contact {{ booking.company_name }} at {{ booking.company_contact }}.</p>
         {% else %}
             <p>Request received. Pickup is subject to a quote and availability. Contact {{ booking.company_name }} at {{ booking.company_contact }}.</p>
+        {% endif %}
+        {% if booking.status == "confirmed" or booking.is_active_trip %}
+            {% include "bookings/tracking.html" %}
+        {% endif %}
+        {% if booking.pending_cancellation %}
+            <p role="status">Cancellation pending. Your current reservation remains confirmed until the company approves.</p>
+        {% elif booking.pending_reschedule %}
+            <p role="status">A change is pending. Your original booking stays confirmed until you accept a new offer.</p>
         {% endif %}
         {% for quote in booking.quotes.all %}
             <section>
                 {% include "bookings/quote_summary.html" %}
-                {% if quote.status == "open" and booking.company.is_active %}
+                {% if quote.status == "open" and booking.status == "quoted" and booking.company.is_active %}
+                    <form method="post" action="{% url 'bookings:accept_quote' booking.reference quote.revision %}">
+                        {% csrf_token %}
+                        <button class="button">Accept and book</button>
+                    </form>
                     <details>
                         <summary>Decline this quote</summary>
                         <p>This returns your request to the company for review. Your shipment request stays open.</p>
@@ -26,16 +78,37 @@
                             <button>Confirm decline</button>
                         </form>
                     </details>
+                {% elif quote.status == "open" and quote.change_id and booking.status == "confirmed" and booking.company.is_active %}
+                    {% if not booking.pending_cancellation %}
+                        <p>Accepting replaces the current reservation and terms shown below.</p>
+                        <form method="post" action="{% url 'bookings:accept_quote' booking.reference quote.revision %}">
+                            {% csrf_token %}
+                            <button class="button">Accept proposed change</button>
+                        </form>
+                        <form method="post" action="{% url 'bookings:decline_quote' booking.reference quote.revision %}">
+                            {% csrf_token %}
+                            <button>Decline and keep original booking</button>
+                        </form>
+                    {% endif %}
+                {% elif quote.status == "unavailable" %}
+                    <p>Availability changed before confirmation. This quote can no longer be accepted.</p>
                 {% endif %}
             </section>
         {% endfor %}
+        {% if booking.company.is_active %}{% include "bookings/customer_changes.html" %}{% endif %}
         {% include "bookings/summary.html" with zone=booking.time_zone %}
         <section>
             <h2>Booking timeline</h2>
-            {% for event in booking.events.all %}
-                <p>{{ event.occurred_at|date:"j M Y, g:i A" }} ({{ booking.time_zone }}) · {{ event.message }}</p>
+            {% for event in booking.timeline %}
+                <p>{{ event.occurred_at|date:"j M Y, g:i A" }} ({{ booking.time_zone }}) · {% if event.corrects_id %}<strong>Corrected</strong> · {% endif %}{{ event.message }}
+                    {% if event.eta %} · ETA {{ event.eta|date:"j M Y, g:i A" }}{% elif event.eta_unavailable %} · ETA unavailable{% endif %}
+                </p>
             {% endfor %}
         </section>
+        </div>
+        {% if request.method == "GET" %}
+            {% include "bookings/live.html" %}
+        {% endif %}
     {% endtimezone %}
     <a href="{% url 'customers:my_bookings' %}">Back to my bookings</a>
 {% endblock %}

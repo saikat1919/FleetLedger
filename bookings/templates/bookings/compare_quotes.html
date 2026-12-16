@@ -1,0 +1,102 @@
+{% extends "accounts/base.html" %}
+{% load static tz %}
+{% block title %}Comparable bookings · {{ booking.reference }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'bookings/queue.css' %}">{% endblock %}
+{% block main_attributes %} class="requests"{% endblock %}
+{% block content %}
+    {% timezone booking.company.time_zone %}
+    <a href="{% url 'bookings:review' booking.reference %}">Booking {{ booking.reference }}</a>
+    <h1>Review comparable bookings</h1>
+    <p>Keep your quote open in the original tab. Comparing deliveries leaves the quote unchanged.</p>
+    <section class="decision">
+        <h2>Find delivered bookings · {{ booking.company.currency }}</h2>
+        <p>Match the same route direction and offered vehicle type. The default search covers 180 local days and weights within 25% of the request.</p>
+        {% if not form.initial.vehicle_type %}<p>Confirm the vehicle type you plan to offer before searching.</p>{% endif %}
+        <form method="post" class="quote-filters">
+            {% csrf_token %}
+            <input type="hidden" name="version" value="{{ version }}">
+            {{ form.as_div }}
+            <button name="action" value="compare">{% if report %}Refresh comparison{% else %}Compare bookings{% endif %}</button>
+            {% if ai_enabled and report.examples %}
+                <button name="action" value="highlight">Highlight a difference with Groq</button>
+            {% endif %}
+        </form>
+        <p><a href="{% url 'bookings:compare_quotes' booking.reference %}">Reset filters</a></p>
+    </section>
+    {% if outcome == "stale" %}
+        <p role="status">The request, matching deliveries or access settings changed during generation. Review the refreshed data before trying again.</p>
+    {% elif outcome == "limit" %}
+        <p role="status">Hourly Groq limit reached. The recorded comparison is still available.</p>
+    {% elif outcome == "invalid" or outcome == "unavailable" or outcome == "off" %}
+        <p role="status">Groq highlights are unavailable. Use the recorded comparison below.</p>
+    {% endif %}
+    {% if report %}
+        {% with filters=form.cleaned_data %}
+            <h2>{{ filters.pickup_area }} → {{ filters.delivery_area }} · {{ filters.vehicle_type }}</h2>
+            <p>Requested cargo · {{ filters.weight_kg|floatformat:2 }} kg · {{ booking.package_count }} package{{ booking.package_count|pluralize }}</p>
+            <p>Delivered {{ filters.start_date|date:"j M Y" }} – {{ filters.end_date|date:"j M Y" }} · {{ filters.min_weight|floatformat:2 }}–{{ filters.max_weight|floatformat:2 }} kg · {{ booking.company.currency }}</p>
+            <p>Checked {{ checked|date:"j M Y, g:i:s A" }} ({{ booking.company.time_zone }})</p>
+        {% endwith %}
+        {% if not report.rows %}
+            <section role="status">
+                <h2>Insufficient comparable bookings</h2>
+                <p>Found {{ report.count }} matching booking{{ report.count|pluralize }}. At least three are required. Widen the dates or weight range, or continue preparing your own quote.</p>
+            </section>
+        {% else %}
+            <section class="dispatch-card">
+                <h2>Accepted charges · {{ booking.company.currency }}</h2>
+                <dl class="dispatch-counts">
+                    <div><dt>Matching deliveries</dt><dd>{{ report.count }}</dd></div>
+                    <div><dt>Lowest charge</dt><dd>{{ report.low }}</dd></div>
+                    <div><dt>Median charge</dt><dd>{{ report.median }}</dd></div>
+                    <div><dt>Highest charge</dt><dd>{{ report.high }}</dd></div>
+                </dl>
+                <p>These are historical charges. Check the original service and terms before setting your own price.</p>
+            </section>
+            {% if report.example %}
+                <section class="decision">
+                    <h2>Groq highlight</h2>
+                    <p>Compared with this request, the load on <a href="{% url 'bookings:review' report.example.reference %}" target="_blank" rel="noopener">{{ report.example.reference }}</a> {{ report.example.difference }}.</p>
+                    <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="result" value="{{ report.result }}">
+                        <button class="remove-block" name="action" value="flag">Report inaccurate highlight</button>
+                    </form>
+                </section>
+            {% endif %}
+            <h2>Delivered loads</h2>
+            <p>Closest weights first. Open a booking to check its accepted quote.</p>
+            <div class="report-table" tabindex="0" role="region" aria-label="Matching deliveries and accepted charges">
+                <table>
+                    <thead>
+                        <tr><th>Booking</th><th>Delivered</th><th>Weight (kg)</th><th>Packages</th><th>Compared with this request</th><th>Accepted ({{ booking.company.currency }})</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for row in report.rows %}
+                            <tr>
+                                <th scope="row"><a href="{% url 'bookings:review' row.reference %}" target="_blank" rel="noopener">{{ row.reference }}</a><small>Quote {{ row.revision }}</small></th>
+                                <td>{{ row.date|date:"j M Y" }}</td><td>{{ row.weight|floatformat:2 }}</td><td>{{ row.packages }}</td>
+                                <td>{{ row.difference|capfirst }}</td><td>{{ row.amount }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    {% endif %}
+    <details class="dispatch-options">
+        <summary>Quote comparison settings</summary>
+        {% if booking.company.quote_ai_allowed %}
+            <p>Groq can select one example from up to ten nearby loads. It receives only numbered weight and package differences.</p>
+            {% if not configured %}<p>No Groq API key configured. Local comparisons remain available.</p>{% endif %}
+            <form method="post" class="filters">
+                {% csrf_token %}
+                <label><input type="checkbox" name="enabled" {% if booking.company.quote_ai_enabled %}checked{% endif %}> Enable Groq highlights</label>
+                <button name="action" value="settings">Save settings</button>
+            </form>
+        {% else %}
+            <p>A platform admin can allow Groq quote comparisons in the company settings.</p>
+        {% endif %}
+    </details>
+    {% endtimezone %}
+{% endblock %}

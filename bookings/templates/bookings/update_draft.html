@@ -1,0 +1,68 @@
+{% extends "accounts/base.html" %}
+{% load static %}
+{% block title %}Draft customer update · {{ booking.reference }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'bookings/queue.css' %}">{% endblock %}
+{% block main_attributes %} class="requests"{% endblock %}
+{% block content %}
+    <a href="{% url 'bookings:progress' booking.reference %}">← Trip progress</a> ·
+    <a href="{% url 'bookings:incidents' booking.reference %}">Incidents</a>
+    <h1>Draft customer update</h1>
+    <p>{{ booking.reference }} · {{ booking.get_status_display }} · {{ booking.time_zone }}</p>
+    <div class="review-grid">
+        <div>
+            <section>
+                <h2>What the customer sees now</h2>
+                {% if latest %}{% include "bookings/tracking.html" %}{% else %}<p>No trip updates yet.</p>{% endif %}
+                {% if incident and incident != latest %}
+                    <p>Open incident · {{ incident.occurred_at|date:"j M Y, g:i A" }}</p>
+                    <p>{{ incident.message }}</p>
+                {% endif %}
+                <p>Public support · {{ booking.company_contact }}</p>
+            </section>
+            {% if draft %}
+                <section>
+                    <h2>Facts for this update</h2>
+                    <p>{{ draft.content.reason }} {{ draft.content.step }}</p>
+                    <p><strong>{% if draft.eta %}Revised delivery estimate · {{ draft.eta|date:"j M Y, g:i A" }} ({{ booking.time_zone }}){% else %}ETA unavailable{% endif %}</strong></p>
+                    <p>The timeline shows the ETA separately. Discard this draft to change it.</p>
+                    <p>Draft #{{ draft.pk }} · {{ draft.created_at|date:"j M Y, g:i A" }} · Expires after one hour.</p>
+                </section>
+            {% endif %}
+        </div>
+        <div>
+            <section class="decision">
+                {% if booking.status == "confirmed" %}<p>Before dispatch, this update posts as a delay.</p>{% endif %}
+                {% if draft %}
+                    {% if draft.content.outcome == "generated" %}
+                        <h2>Review Groq draft</h2>
+                    {% else %}
+                        <h2>Review standard wording</h2>
+                        <p role="status">{% if draft.content.outcome == "limit" %}Hourly draft limit reached.{% else %}Groq is temporarily unavailable.{% endif %} You can edit and approve this message.</p>
+                    {% endif %}
+                    <p>Only publish verified details. Keep staff notes, phone numbers and email addresses private.</p>
+                    <form method="post" class="quote-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="draft" value="{{ draft.pk }}">
+                        {{ approval.as_div }}
+                        <button name="action" value="publish">Approve and publish</button>
+                        <button name="action" value="discard" class="remove-block" formnovalidate>Discard draft</button>
+                        {% if draft.content.outcome == "generated" %}
+                            <button name="action" value="flag" class="remove-block" formnovalidate>Report inaccurate draft</button>
+                        {% endif %}
+                    </form>
+                {% else %}
+                    <h2>Confirm the facts</h2>
+                    <p>Groq receives the trip status, reason category, next step and whether an ETA is available. Your custom wording stays in FleetLedger.</p>
+                    <form method="post" class="quote-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="revision" value="{{ booking.review_revision }}">
+                        <input type="hidden" name="slot" value="{{ slot.pk }}">
+                        {{ source.as_div }}
+                        <button name="action" value="generate">Generate draft</button>
+                    </form>
+                {% endif %}
+            </section>
+            <p><a href="{% url 'bookings:progress' booking.reference %}">Use the manual progress form</a></p>
+        </div>
+    </div>
+{% endblock %}

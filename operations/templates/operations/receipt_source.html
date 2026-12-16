@@ -1,0 +1,19 @@
+{% url 'expenses:receipt' receipt.pk as source %}
+<a href="{{ source }}?image=1" target="_blank" rel="noopener">
+    <img src="{{ source }}?image=1" alt="Receipt photo, open full size">
+</a>
+{% with facts=receipt.facts %}
+    <p>{{ facts.vendor|default:"Vendor unclear" }} · {{ facts.number|default:"Receipt number unclear" }}</p>
+    <p>Printed date · {{ facts.date|default:"Unclear" }}<br>
+       Printed total · {{ facts.total|default:"Unclear" }} {{ facts.currency|default:"Currency unclear" }}</p>
+    {% if not facts.total and facts.candidates %}
+        <p role="alert">Check possible totals against the photo · {{ facts.candidates|join:", " }}</p>
+    {% endif %}
+    {% if not receipt.expense_id %}
+        {% if facts.currency != user.company.currency %}
+            <p role="alert">Currency missing or unsupported. Use manual entry in {{ user.company.currency }}. No automatic prefill.</p>
+        {% elif not facts.kind %}
+            <p role="alert">Check the expense type and enter the amount manually.</p>
+        {% endif %}
+    {% endif %}
+{% endwith %}

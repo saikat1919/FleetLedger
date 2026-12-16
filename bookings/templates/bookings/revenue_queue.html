@@ -1,0 +1,47 @@
+{% extends "accounts/base.html" %}
+{% load static %}
+{% block title %}Booking revenue{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'bookings/queue.css' %}">{% endblock %}
+{% block main_attributes %} class="requests"{% endblock %}
+{% block content %}
+    <a href="{% url 'staff_home' %}">← Back to workspace</a>
+    <h1>Booking revenue</h1>
+    <p>{{ company.name }} · Deliveries by local handover date ({{ company.time_zone }})</p>
+    <p>Review each fare against the vehicle’s daily income. Mock payments have no effect on the total.</p>
+    <form class="filters" method="get">
+        {{ form.as_div }}
+        <div>
+            <label for="state">Status</label>
+            <select id="state" name="state">
+                <option value="">All deliveries</option>
+                {% for option in states %}
+                    <option {% if option == state %}selected{% endif %}>{{ option }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <button>Review month</button>
+    </form>
+    <h2>{{ rows|length }} deliver{{ rows|length|pluralize:"y,ies" }}</h2>
+    {% for item in rows %}
+        <article class="request-row">
+            <div>
+                <span class="stage">{{ item.state }}</span>
+                <h3>{{ item.vehicle.vehicle_code }}</h3>
+                <p>{{ item.recognition_date|date:"j M Y" }}</p>
+                <a href="{% url 'bookings:review' item.booking.reference %}">{{ item.booking.reference }}</a>
+            </div>
+            <div>
+                <strong>{{ item.amount|floatformat:2 }} {{ item.currency }}</strong>
+                <p>{{ item.booking.pickup_area }} → {{ item.booking.delivery_area }}</p>
+                <p>{% if item.booking.active_payment %}Paid (demo){% else %}Awaiting payment confirmation{% endif %}</p>
+            </div>
+            <div>
+                {% if item.problem %}<p class="conflict">{{ item.problem }}</p>{% endif %}
+                {% if item.income_id %}<p>{{ item.get_mode_display }}</p>{% endif %}
+                <a href="{% url 'bookings:reconcile' item.booking.reference %}">Review daily income →</a>
+            </div>
+        </article>
+    {% empty %}
+        <p>No deliveries match this month and status.</p>
+    {% endfor %}
+{% endblock %}

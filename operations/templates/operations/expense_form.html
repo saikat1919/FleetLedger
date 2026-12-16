@@ -1,13 +1,59 @@
 {% extends "accounts/base.html" %}
+{% load static %}
+{% block main_attributes %}{% if receipt or scan_enabled %} class="receipt-form"{% endif %}{% endblock %}
 {% block title %}Vehicle expense{% endblock %}
 {% block content %}
     <a href="{{ back_url }}">Back to vehicle expenses</a>
     <h1>{% if entry %}Edit expense{% else %}Add expense{% endif %}</h1>
     <p>{{ vehicle.vehicle_code }} · {{ day }} · {{ entry.currency|default:user.company.currency }}</p>
     <p>For fuel, enter the total cost attributable to this operating day.</p>
-    <form method="post">
+    <form method="post" {% if not entry %}action="{% url 'expenses:add' vehicle.pk day|date:'Y-m-d' %}" enctype="multipart/form-data"{% endif %}>
         {% csrf_token %}
+        {% if scan_enabled and not entry %}
+            {% url 'expenses:scan' vehicle.pk day|date:'Y-m-d' as scan_url %}
+            <details id="scan" data-limit="{{ limit }}">
+                <summary>{% if receipt %}Replace photo{% else %}Scan receipt{% endif %}</summary>
+                <p>One JPEG or PNG, up to {{ limit }} MB. Scanning sends the preview image to Groq for analysis. Crop out personal and payment details first. You can also enter expenses manually.</p>
+                <label>Choose a photo or use your camera
+                    <input type="file" id="photo" name="image" accept="image/jpeg,image/png">
+                </label>
+                <p role="status" id="photo-status"></p>
+                <div id="crop" hidden>
+                    <canvas aria-label="Cropped receipt preview"></canvas>
+                    <p>Trim each edge before scanning.</p>
+                    {% for edge in "LTRB" %}
+                        <label>{% if edge == 'L' %}Left{% elif edge == 'T' %}Top{% elif edge == 'R' %}Right{% else %}Bottom{% endif %}
+                            <input type="range" min="0" max="80" value="0">
+                        </label>
+                    {% endfor %}
+                </div>
+                <button type="submit" id="read" name="action" value="scan" formaction="{{ scan_url }}" formnovalidate>Scan receipt</button>
+            </details>
+            <script src="{% static 'operations/receipt.js' %}" defer></script>
+        {% endif %}
+        {% if receipt %}
+            <h2>Review receipt draft</h2>
+            {% include "operations/receipt_source.html" %}
+            <input type="hidden" name="receipt" value="{{ receipt.pk }}">
+            <p>Check the original above. Correct any misread fields below.</p>
+            {% for field in review %}
+                {% if field.name != 'confirmed' %}<p>{{ field.errors }}{{ field.label_tag }} {{ field }}</p>{% endif %}
+            {% endfor %}
+            {% if duplicate %}<p role="alert">Possible duplicate. A company admin must review this receipt before saving.</p>{% endif %}
+            {% if user.role == "company_admin" %}
+                {% if duplicate %}<p><a href="{% url 'expenses:receipt' duplicate %}" target="_blank" rel="noopener">Review matching receipt</a></p>{% endif %}
+                <label>Reason for overriding a duplicate warning <input name="reason" value="{{ reason }}" maxlength="250"></label>
+            {% endif %}
+            <p><button name="action" value="manual" formaction="{{ scan_url }}" formnovalidate>Continue without receipt</button></p>
+            <h2>Expense for {{ vehicle }} · {{ day }}</h2>
+        {% elif entry.receipt %}
+            <a href="{% url 'expenses:receipt' entry.receipt.pk %}">View linked receipt</a>
+        {% endif %}
         {{ form.as_p }}
+        {% if receipt %}
+            {{ review.confirmed.errors }}
+            <p><label>{{ review.confirmed }} {{ review.confirmed.label }}</label></p>
+        {% endif %}
         {% if entry %}
             <input type="hidden" name="revision" value="{{ entry.revision }}">
             <p><label>Reason for change <input name="reason" maxlength="250" value="{{ reason }}" required></label></p>
@@ -18,4 +64,10 @@
             <button name="action" value="add">Save expense</button>
         {% endif %}
     </form>
+    {% if receipt %}
+        <form method="post" action="{% url 'expenses:flag_receipt' receipt.pk %}">
+            {% csrf_token %}
+            <p><button>Report inaccurate scan</button></p>
+        </form>
+    {% endif %}
 {% endblock %}

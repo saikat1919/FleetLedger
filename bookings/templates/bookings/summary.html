@@ -1,26 +1,15 @@
 <section>
     <h2>{{ booking.pickup_area }} → {{ booking.delivery_area }}</h2>
-    <p>Requested pickup · {{ booking.pickup_start|date:"j M Y, g:i A" }} – {{ booking.pickup_end|date:"j M Y, g:i A" }} ({{ zone }})</p>
-    <div class="columns">
-        <div>
-            <h3>Pickup</h3>
-            <p>{{ booking.pickup_address }}, {{ booking.pickup_area }}</p>
-            <p>{{ booking.pickup_name }} · {{ booking.pickup_phone }}</p>
-            {% if booking.pickup_instructions %}<p>{{ booking.pickup_instructions }}</p>{% endif %}
-        </div>
-        <div>
-            <h3>Delivery</h3>
-            <p>{{ booking.delivery_address }}, {{ booking.delivery_area }}</p>
-            <p>{{ booking.delivery_name }} · {{ booking.delivery_phone }}</p>
-            {% if booking.delivery_instructions %}<p>{{ booking.delivery_instructions }}</p>{% endif %}
-        </div>
-    </div>
+    {% if not assigned %}
+        <p>Requested pickup · {{ booking.pickup_start|date:"j M Y, g:i A" }} – {{ booking.pickup_end|date:"j M Y, g:i A" }} ({{ zone }})</p>
+    {% endif %}
+    {% include "bookings/shipment_contacts.html" with contacts=booking.current_contacts show_addresses=True %}
 </section>
 <section>
-    <h2>Cargo and vehicle</h2>
+    <h2>{% if assigned %}Cargo{% else %}Cargo and vehicle{% endif %}</h2>
     <p>{{ booking.goods|linebreaksbr }}</p>
     <p>{{ booking.package_count }} item{{ booking.package_count|pluralize }} · {{ booking.weight_kg }} kg</p>
-    <p>Vehicle preference · {{ booking.vehicle_type }}</p>
+    {% if not assigned %}<p>Vehicle preference · {{ booking.vehicle_type }}</p>{% endif %}
     {% if booking.dimensions %}<p>Dimensions · {{ booking.dimensions }}</p>{% endif %}
     {% if booking.handling_instructions %}<p>Handling · {{ booking.handling_instructions }}</p>{% endif %}
     {% if booking.loading_notes %}<p>Loading and unloading · {{ booking.loading_notes }}</p>{% endif %}

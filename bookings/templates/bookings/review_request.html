@@ -8,23 +8,106 @@
     {% timezone booking.time_zone %}
         <h1>{{ booking.reference }}</h1>
         <p><strong>{{ booking.get_status_display }}</strong> · Received {{ booking.requested_at|date:"j M Y, g:i A" }} ({{ booking.time_zone }})</p>
+        {% if booking.needs_recovery %}
+            <section class="decision">
+                <h2>Reactivation review</h2>
+                <p>Service resumed {{ booking.company.reactivated_at|date:"j M Y, g:i A" }} ({{ booking.time_zone }}). Check the timeline and record missed events before resuming dispatch.</p>
+                {% if recovery_problem %}
+                    <p class="conflict">{{ recovery_problem }}</p>
+                {% else %}
+                    <form method="post" class="quote-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="revision" value="{{ booking.review_revision }}">
+                        <label><input type="checkbox" name="confirm" value="yes" required>
+                            {% if booking.status == "requested" %}I reviewed the closed offer. The request still needs a decision.
+                            {% else %}I verified the schedule and crew, recorded missed updates and resolved disruptions.{% endif %}
+                        </label>
+                        <button name="action" value="recover">Complete reactivation review</button>
+                    </form>
+                {% endif %}
+                <a href="{% url 'bookings:queue' %}?stage=recovery">All affected bookings</a>
+            </section>
+        {% endif %}
         <div class="review-grid">
             <div>
                 {% include "bookings/summary.html" with zone=booking.time_zone %}
+                {% if contact_form %}
+                    <details class="contact-edit" {% if contact_form.errors %}open{% endif %}>
+                        <summary>Update contacts and access instructions</summary>
+                        <p>Only record changes requested by the customer. The customer and assigned manager will see the current details.</p>
+                        <form method="post" class="quote-form">
+                            {% csrf_token %}
+                            <input type="hidden" name="revision" value="{{ booking.review_revision }}">
+                            {{ contact_form.as_div }}
+                            <button name="action" value="contacts">Save shipment details</button>
+                        </form>
+                    </details>
+                {% endif %}
+                {% if booking.contact_updates.all %}
+                    <details class="contact-edit">
+                        <summary>Shipment contact history · Admin only</summary>
+                        {% for update in booking.contact_updates.all %}
+                            <article>
+                                <strong>{% if forloop.first %}Current · {% endif %}{{ update.actor.username }} · {{ update.recorded_at|date:"j M Y, g:i:s A" }} ({{ booking.time_zone }})</strong>
+                                <p>{{ update.request_note }}</p>
+                                {% include "bookings/shipment_contacts.html" with contacts=update %}
+                            </article>
+                        {% endfor %}
+                        <article>
+                            <strong>Original request</strong>
+                            {% include "bookings/shipment_contacts.html" with contacts=booking %}
+                        </article>
+                    </details>
+                {% endif %}
                 {% for quote in quotes %}
                     <section>
                         {% include "bookings/quote_summary.html" %}
-                        <p><strong>Internal assignment</strong> · {{ quote.vehicle.vehicle_code }}</p>
+                        <p><strong>Assignment when quoted</strong> · {{ quote.vehicle.vehicle_code }}</p>
                         <p>Driver {{ quote.driver.name }} · Manager {{ quote.manager.name }}</p>
                         <p>Extra turnaround · {{ quote.turnaround_minutes }} minutes</p>
                         <small>Issued by {{ quote.issued_by.username }} on {{ quote.issued_at|date:"j M Y, g:i A" }}</small>
                     </section>
                 {% endfor %}
+                {% if slots %}
+                    <section>
+                        <h2>Assignment history</h2>
+                        {% for slot in slots %}
+                            <article>
+                                <h3>{{ slot.vehicle.vehicle_code }} · {% if slot.released_at %}Released{% else %}Active{% endif %}</h3>
+                                <p>Driver {{ slot.driver.name }} · Manager {{ slot.manager.name }}</p>
+                                <small>Quote {{ slot.quote.revision }} · {{ slot.assigned_at|date:"j M Y, g:i A" }} ({{ booking.time_zone }}){% if slot.assigned_by %} · {{ slot.assigned_by.username }}{% endif %}</small>
+                                {% if slot.usable_capacity_kg %}<p>Verified capacity · {{ slot.usable_capacity_kg }} kg</p>{% endif %}
+                                {% if slot.released_at %}
+                                    <p>{{ slot.released_at|date:"j M Y, g:i A" }} · {{ slot.release_reason }}</p>
+                                {% endif %}
+                            </article>
+                        {% endfor %}
+                    </section>
+                {% endif %}
+                {% if history %}{% include "bookings/incident_history.html" %}{% endif %}
                 <section>
                     <h2>Customer timeline</h2>
-                    {% for event in booking.events.all %}
+                    {% for event in events %}
                         <p>{{ event.message|linebreaksbr }}</p>
-                        <small>{{ event.occurred_at|date:"j M Y, g:i A" }} ({{ booking.time_zone }})</small>
+                        {% if event.kind == "delivered" %}<p>{{ event.customer_note|linebreaksbr }}</p>{% endif %}
+                        <small>{{ event.occurred_at|date:"j M Y, g:i:s A" }} ({{ booking.time_zone }})</small>
+                        {% if event.actor %}
+                            <p>Recorded by {{ event.actor.username }} · {{ event.recorded_at|date:"j M Y, g:i A" }}</p>
+                            {% if event.audit_reason %}<p>Private reason · {{ event.audit_reason }}</p>{% endif %}
+                        {% endif %}
+                        {% for correction in event.corrections.all %}
+                            <article>
+                                <strong>Correction {{ forloop.counter }}{% if forloop.last %} · Current{% endif %}</strong>
+                                <p>{{ correction.message|linebreaksbr }}</p>
+                                {% if event.kind == "delivered" %}<p>{{ correction.customer_note|linebreaksbr }}</p>{% endif %}
+                                <small>{{ correction.occurred_at|date:"j M Y, g:i:s A" }} ({{ booking.time_zone }})</small>
+                                <p>Recorded by {{ correction.actor.username }} · {{ correction.recorded_at|date:"j M Y, g:i:s A" }}</p>
+                                <p>Private reason · {{ correction.audit_reason }}</p>
+                            </article>
+                        {% endfor %}
+                        {% if event.can_correct %}
+                            <a href="{% url 'bookings:correct_event' booking.reference event.pk %}">Correct milestone</a>
+                        {% endif %}
                     {% endfor %}
                 </section>
             </div>
@@ -51,6 +134,63 @@
                         <h2>Quote sent</h2>
                         <p>The vehicle remains available until a reservation is confirmed.</p>
                         <a href="{% url 'bookings:quote' booking.reference %}">Revise quote →</a>
+                    </section>
+                {% elif booking.status == "delivery_failed" %}
+                    <section class="decision">
+                        <h2>Delivery failed</h2>
+                        <p>{{ booking.failure.failed_at|date:"j M Y, g:i A" }} ({{ booking.time_zone }}) · {{ booking.failure.reason }}</p>
+                        <h3>Verified disposition of goods · Staff only</h3>
+                        <p>{{ booking.failure.disposition|linebreaksbr }}</p>
+                        <small>{{ booking.failure.incident }} · Verified by {{ booking.failure.verified_by.username }} on {{ booking.failure.recorded_at|date:"j M Y, g:i A" }}</small>
+                        <p>The reservation is released. Agree any further transport with the customer in a new booking.</p>
+                    </section>
+                {% elif booking.status == "delivered" %}
+                    <section>
+                        <h2>Booking revenue</h2>
+                        <p>{{ booking.revenue.recognition_date|date:"j M Y" }} · {{ booking.revenue.vehicle.vehicle_code }}</p>
+                        <a href="{% url 'bookings:reconcile' booking.reference %}">Review daily income →</a>
+                    </section>
+                    <section>
+                        <h2>Mock payment</h2>
+                        {% with payment=booking.active_payment %}
+                            {% if payment %}
+                                <p>Paid (demo) · {{ payment.amount|floatformat:2 }} {{ payment.currency }} · {{ payment.paid_at|date:"j M Y, g:i A" }}</p>
+                            {% else %}
+                                <p>Awaiting payment confirmation</p>
+                            {% endif %}
+                        {% endwith %}
+                        <a href="{% url 'bookings:manage_payments' booking.reference %}">Manage mock payments →</a>
+                    </section>
+                    {% include "bookings/receipt.html" %}
+                    <p>Recorded by {{ booking.delivery.recorded_by.username }} · {{ booking.delivery.recorded_at|date:"j M Y, g:i:s A" }} ({{ booking.time_zone }})</p>
+                    <section>
+                        <h2>Delivery dispute or outcome</h2>
+                        <p>Document the issue or resolution privately. Only the optional customer update appears on the booking timeline.</p>
+                        <form method="post">
+                            {% csrf_token %}
+                            <input type="hidden" name="revision" value="{{ booking.review_revision }}">
+                            {{ delivery_note.as_div }}
+                            <button name="action" value="delivery_note">Save delivery note</button>
+                        </form>
+                    </section>
+                {% elif booking.status == "confirmed" or booking.is_active_trip %}
+                    {% if booking.awaiting_pickup %}
+                        {% include "bookings/admin_changes.html" %}
+                    {% endif %}
+                    <section class="decision">
+                        <h2>{% if booking.is_active_trip %}{{ booking.get_status_display }}{% else %}Reservation confirmed{% endif %}</h2>
+                        {% include "bookings/tracking.html" %}
+                        <a href="{% url 'bookings:progress' booking.reference %}">Update trip progress →</a>
+                        {% include "bookings/incident_link.html" %}
+                        {% for slot in slots %}
+                            {% if not slot.released_at %}
+                                <p>{{ slot.vehicle.vehicle_code }} · Driver {{ slot.driver.name }} · Manager {{ slot.manager.name }}</p>
+                                <p>Reserved from {{ slot.starts_at|date:"j M Y, g:i A" }} to {{ slot.ends_at|date:"j M Y, g:i A" }} ({{ booking.time_zone }}), including turnaround.</p>
+                                {% if slot.quote.pickup_end > now and booking.awaiting_pickup %}
+                                    <a href="{% url 'bookings:replace' booking.reference %}">Replace vehicle or driver →</a>
+                                {% endif %}
+                            {% endif %}
+                        {% endfor %}
                     </section>
                 {% endif %}
                 <section>

@@ -1,12 +1,19 @@
 {% extends "accounts/base.html" %}
 {% load static %}
-{% block title %}Prepare quote · {{ booking.reference }}{% endblock %}
+{% block title %}{% if reschedule %}Propose change{% else %}Prepare quote{% endif %} · {{ booking.reference }}{% endblock %}
 {% block extra_css %}<link rel="stylesheet" href="{% static 'bookings/queue.css' %}">{% endblock %}
 {% block main_attributes %} class="requests"{% endblock %}
 {% block content %}
     <a href="{% url 'bookings:review' booking.reference %}">← Back to {{ booking.reference }}</a>
-    <h1>{% if booking.status == "quoted" %}Revise quote{% else %}Prepare quote{% endif %}</h1>
-    <p>All times use {{ booking.time_zone }}. Sending a quote leaves the vehicle unreserved.</p>
+    <h1>{% if reschedule %}Propose a change{% elif booking.status == "quoted" %}Revise quote{% else %}Prepare quote{% endif %}</h1>
+    <p>All times use {{ booking.time_zone }}.</p>
+    {% if reschedule %}
+        <p>The confirmed booking stays in place. Sending a new proposal replaces any earlier pending offer.</p>
+    {% else %}
+        <p>Sending a quote leaves the vehicle unreserved.</p>
+    {% endif %}
+    <a href="{% url 'bookings:schedule' %}" target="_blank" rel="noopener">Check the schedule in a new tab</a>
+    <p><a href="{% url 'bookings:compare_quotes' booking.reference %}" target="_blank" rel="noopener">Review comparable bookings</a> (opens in a new tab)</p>
     <div class="review-grid">
         <div>
             {% include "bookings/summary.html" with zone=booking.time_zone %}
@@ -48,7 +55,7 @@
                         {{ form.expires_at.as_field_group }}
                         <p>Choose a future expiry no later than the start of pickup.</p>
                         {% if booking.status == "quoted" %}<p>Sending this revision replaces the current quote.</p>{% endif %}
-                        <button>{% if booking.status == "quoted" %}Send revised quote{% else %}Send quote{% endif %}</button>
+                        <button>{% if reschedule %}Send change proposal{% elif booking.status == "quoted" %}Send revised quote{% else %}Send quote{% endif %}</button>
                     </section>
                 </form>
             {% endif %}

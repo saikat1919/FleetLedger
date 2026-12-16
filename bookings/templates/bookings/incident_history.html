@@ -1,0 +1,20 @@
+<section>
+    <h2>Incident history</h2>
+    {% for incident in history %}
+        <article>
+            <h3>{{ incident }} · {% if incident.closed_at %}Closed{% else %}Open{% endif %}</h3>
+            <small>{{ incident.reported_at|date:"j M Y, g:i A" }} · {{ incident.reported_by.username }} · {{ incident.reservation.vehicle.vehicle_code }}</small>
+            <p>{{ incident.get_impact_display }}</p>
+            <p>{{ incident.details|linebreaksbr }}</p>
+            {% for update in incident.updates.all %}
+                <p><strong>Shared with customer</strong> · {{ update.message }}</p>
+            {% endfor %}
+            {% if incident.closed_at %}
+                <small>Closed {{ incident.closed_at|date:"j M Y, g:i A" }} by {{ incident.closed_by.username }}</small>
+                <p>{{ incident.resolution|linebreaksbr }}</p>
+            {% endif %}
+        </article>
+    {% empty %}
+        <p>No incidents recorded.</p>
+    {% endfor %}
+</section>

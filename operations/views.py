@@ -53,7 +53,10 @@ def income(request):
         if day > today:
             form.add_error("date", "Choose today or an earlier date.")
         else:
-            records = Prefetch("daily_incomes", queryset=DailyIncome.objects.filter(date=day), to_attr="day_entries")
+            entries = DailyIncome.objects.filter(date=day)
+            if request.user.role == UserRole.COMPANY_ADMIN:
+                entries = entries.prefetch_related("booking_contributions__booking")
+            records = Prefetch("daily_incomes", queryset=entries, to_attr="day_entries")
             context.update(
                 day=day, vehicles=income_vehicles(request.user, day).prefetch_related(records).order_by("vehicle_code"),
                 closed=ClosedMonth.objects.filter(company=company, month_start=day.replace(day=1)).exists(),
@@ -108,6 +111,9 @@ def save_income(request, vehicle_id):
     currency = entry.currency if entry else company.currency
     amount = None
     if action == "remove":
+        if entry.booking_contributions.exists():
+            messages.error(request, "Reverse the booking links before removing this income entry.")
+            return redirect(destination)
         entry.delete()
     else:
         form = IncomeForm(request.POST)
@@ -118,6 +124,9 @@ def save_income(request, vehicle_id):
             return redirect(destination)
         amount = form.cleaned_data["amount"]
         if entry:
+            if (amount or 0) < entry.linked_amount:
+                messages.error(request, "Daily income must cover all linked bookings. Review the links first.")
+                return redirect(destination)
             entry.amount = amount
             entry.revision += 1
             entry.save(update_fields=["amount", "revision"])

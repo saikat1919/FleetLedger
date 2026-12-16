@@ -1,0 +1,113 @@
+{% extends "accounts/base.html" %}
+{% block title %}Explain change{% endblock %}
+{% block main_attributes %} class="vehicle-report profit-analysis"{% endblock %}
+{% block content %}
+    <a href="{% url 'vehicle_report' %}">Vehicle report</a> · <a href="{% url 'company_report' %}">Company report</a>
+    <h1>Explain change</h1>
+    <p>{{ company.name }} · {{ company.time_zone }} · Week and month comparisons match fully elapsed days.</p>
+    <details>
+        <summary>Supported questions</summary>
+        <p>“Why did this vehicle’s operating profit fall this week?” Select a vehicle or replace “this vehicle” with its exact name. You can also use “rise”, “change” or “this month”.</p>
+        <p>“What drove the change in company net profit between the two finalized months?” Choose Whole company.</p>
+        <p>A question selects the period for you. Clear it to use the period controls.</p>
+    </details>
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_div }}
+        <button name="action" value="compare">Compare periods</button>
+    </form>
+    {% if outcome == "stale" %}
+        <p role="status">The report or access settings changed. Review the updated figures before trying again.</p>
+    {% elif outcome == "limit" %}
+        <p role="status">Hourly AI limit reached. The report is still available.</p>
+    {% elif outcome == "invalid" or outcome == "unavailable" %}
+        <p role="status">AI assistance is temporarily unavailable. Showing the calculated comparison.</p>
+    {% endif %}
+    {% if report %}
+        <h2>{{ report.vehicle|default:company.name }} · {{ report.basis }}</h2>
+        {% if report.missing_archive %}<p>Finalized payroll records are missing. Both periods exclude payroll.</p>{% endif %}
+        {% if report.incomplete %}<p role="status"><strong>Based on recorded figures.</strong> Coverage is incomplete.</p>{% endif %}
+        <div class="periods">
+            {% for period in report.periods %}
+                <article>
+                    <h3>{% if forloop.first %}Earlier{% else %}Later{% endif %} · {{ period.days }} day{{ period.days|pluralize }}</h3>
+                    <p>{{ period.start|date:"j M Y" }} – {{ period.end|date:"j M Y" }}{% if period.partial %} (includes today, a partial day){% endif %}</p>
+                    {% if not period.totals %}<p>No financial entries for this period.</p>{% endif %}
+                    {% if period.missing %}<p>Missing daily income for {{ period.missing }} vehicle day{{ period.missing|pluralize }}.</p>{% endif %}
+                    {% if period.no_income %}<p>Explicit No Income entries · {{ period.no_income }}</p>{% endif %}
+                    {% if period.pending %}<p>{{ period.pending }} delivered booking{{ period.pending|pluralize }} awaiting reconciliation. Only recorded daily income counts.</p>{% endif %}
+                    <a href="{{ period.vehicles }}">Daily breakdown</a> · <a href="{{ period.transactions }}">Transactions</a> · <a href="{{ period.fuel }}">Dated fuel entries</a>
+                    {% for month in period.company_months %}
+                        <p><a href="{% url 'company_report' %}?month={{ month|date:'Y-m' }}">Company report for {{ month|date:"M Y" }}</a></p>
+                    {% endfor %}
+                </article>
+            {% endfor %}
+        </div>
+        {% if report.unmatched %}<p>No comparison for {{ report.unmatched|join:", " }}. Only one period has entries in that currency.</p>{% endif %}
+        {% for code, item in report.comparisons.items %}
+            <section>
+                <h3>{{ code }} · Profit {% if item.difference > 0 %}rose by {{ item.amount|floatformat:"2g" }}{% elif item.difference < 0 %}fell by {{ item.amount|floatformat:"2g" }}{% else %}was unchanged{% endif %}</h3>
+                {% if item.highlights %}<strong>Groq AI highlights</strong>{% endif %}
+                <p>
+                    {% for row in item.highlights|default:item.changed %}
+                        {{ row.label }} {% if row.change > 0 %}rose{% else %}fell{% endif %} by {{ code }} {{ row.amount|floatformat:"2g" }},
+                        {% if row.effect > 0 %}raising{% else %}reducing{% endif %} profit by that amount.
+                    {% empty %}All recorded components were unchanged.{% endfor %}
+                </p>
+                <div class="report-table" tabindex="0" role="region" aria-label="Changes in {{ code }}">
+                    <table>
+                        <thead><tr><th>Component ({{ code }})</th><th>Earlier</th><th>Later</th><th>Effect on profit</th></tr></thead>
+                        <tbody>
+                            {% for row in item.factors %}
+                                <tr>
+                                    <th scope="row">{{ row.label }}</th>
+                                    <td>{{ row.earlier|floatformat:"2g" }}</td><td>{{ row.later|floatformat:"2g" }}</td>
+                                    <td>{% if row.effect > 0 %}+{% endif %}{{ row.effect|floatformat:"2g" }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot><tr>
+                            <th scope="row">{{ report.basis }}</th>
+                            <td>{{ item.earlier|floatformat:"2g" }}</td><td>{{ item.later|floatformat:"2g" }}</td>
+                            <td>{% if item.difference > 0 %}+{% endif %}{{ item.difference|floatformat:"2g" }}</td>
+                        </tr></tfoot>
+                    </table>
+                </div>
+            </section>
+        {% empty %}
+            <p>Choose periods with financial entries in the same currency on both sides.</p>
+        {% endfor %}
+        <p>The figures show what changed. Operational reasons are unrecorded in these totals. Check the dated entries for supporting details.</p>
+        {% if report.result %}
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="result" value="{{ report.result }}">
+                <button name="action" value="flag">Report inaccurate highlights</button>
+            </form>
+        {% elif can_generate %}
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="vehicle" value="{{ report.vehicle.pk }}">
+                <input type="hidden" name="period" value="custom">
+                <input type="hidden" name="earlier_start" value="{{ report.periods.0.start|date:'Y-m-d' }}">
+                <input type="hidden" name="earlier_end" value="{{ report.periods.0.end|date:'Y-m-d' }}">
+                <input type="hidden" name="later_start" value="{{ report.periods.1.start|date:'Y-m-d' }}">
+                <input type="hidden" name="later_end" value="{{ report.periods.1.end|date:'Y-m-d' }}">
+                <button name="action" value="generate">Highlight key changes with Groq</button>
+            </form>
+        {% endif %}
+    {% endif %}
+    <details>
+        <summary>Profit AI settings</summary>
+        {% if company.profit_ai_allowed %}
+            <p>When multiple components change, Groq can pick a companion to the largest change. It receives ranked categories and directions only.</p>
+            <form method="post">
+                {% csrf_token %}
+                <label><input type="checkbox" name="enabled" {% if company.profit_ai_enabled %}checked{% endif %}> Enable Groq highlights</label>
+                <button name="action" value="settings">Save settings</button>
+            </form>
+        {% else %}
+            <p>A platform admin can allow Groq profit explanations in the company settings.</p>
+        {% endif %}
+    </details>
+{% endblock %}

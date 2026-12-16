@@ -1,48 +1,8 @@
-from datetime import UTC, timedelta
-from zoneinfo import ZoneInfo
-
 from django import forms
 from django.utils import timezone
 
-from employees.models import Employee, company_today
-from vehicles.models import Assignment
+from .availability import reservation_end, schedule_problem, vehicle_choices
 from .models import BookingQuote
-
-
-def vehicle_choices(company):
-    assignments = Assignment.objects.filter(
-        vehicle__company=company, vehicle__is_archived=False, ended_at=None, started_at__lte=timezone.now(),
-        employee__company=company, employee__deactivation_date=None, employee__joining_date__lte=company_today(company),
-    ).select_related("employee", "vehicle", "employee__manager_account").order_by("vehicle__vehicle_code")
-
-    drivers = {}
-    managers = {}
-    for assignment in assignments:
-        employee = assignment.employee
-        if employee.role != assignment.role:
-            continue
-        if employee.role == Employee.Role.DRIVER:
-            drivers[assignment.vehicle_id] = assignment
-        else:
-            account = employee.manager_account
-            if account and account.is_active and account.company_id == company.pk and account.role == "manager":
-                managers[assignment.vehicle_id] = assignment
-
-    choices = {}
-    for vehicle_id, driver in drivers.items():
-        manager = managers.get(vehicle_id)
-        if manager:
-            # A reassignment while the form is open invalidates the old selection.
-            key = f"{vehicle_id}-{driver.pk}-{manager.pk}"
-            choices[key] = (driver.vehicle, driver.employee, manager.employee)
-    return choices
-
-
-def driver_on_leave(driver, start, end, zone):
-    # A trip ending exactly at midnight does not use the following day.
-    first_day = timezone.localdate(start, zone)
-    last_day = timezone.localdate(end - timedelta(microseconds=1), zone)
-    return driver.leaves.filter(cancelled_at=None, start_date__lte=last_day, end_date__gte=first_day).exists()
 
 
 class QuoteForm(forms.ModelForm):
@@ -67,7 +27,8 @@ class QuoteForm(forms.ModelForm):
 
     def __init__(self, booking, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.zone = ZoneInfo(booking.company.time_zone)
+        self.company = booking.company
+        self.replacing = booking if booking.status == "confirmed" else None
         self.candidates = vehicle_choices(booking.company)
         choices = [("", "Select a vehicle")]
         for key, (vehicle, driver, manager) in self.candidates.items():
@@ -111,9 +72,11 @@ class QuoteForm(forms.ModelForm):
 
         self.vehicle, self.driver, self.manager = self.candidates[data["candidate"]]
         try:
-            available_at = finish.astimezone(UTC) + timedelta(minutes=data["turnaround_minutes"])
-            if driver_on_leave(self.driver, start, available_at, self.zone):
-                self.add_error("candidate", "The driver has approved leave during this trip or turnaround.")
+            available_at = reservation_end(finish, data["turnaround_minutes"])
+            problem = schedule_problem(self.company, self.vehicle, self.driver, start, available_at,
+                                       replacing=self.replacing)
+            if problem:
+                self.add_error("candidate", problem)
         except OverflowError:
             self.add_error("turnaround_minutes", "Choose a shorter turnaround.")
         return data

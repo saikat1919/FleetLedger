@@ -1,10 +1,11 @@
 from decimal import Decimal
 
 from django import forms
+from django.forms.models import model_to_dict
 from django.utils import timezone
 
 from customers.forms import validate_phone
-from .models import Booking
+from .models import Booking, ShipmentContactUpdate
 
 
 class BookingRequestForm(forms.ModelForm):
@@ -67,3 +68,30 @@ class BookingRequestForm(forms.ModelForm):
 
 class ConfirmRequestForm(forms.Form):
     accept_terms = forms.BooleanField(label="I accept the service terms and confirm these shipment details.")
+
+
+class ShipmentContactForm(forms.ModelForm):
+    class Meta:
+        model = ShipmentContactUpdate
+        fields = [
+            "pickup_name", "pickup_phone", "pickup_instructions",
+            "delivery_name", "delivery_phone", "delivery_instructions", "request_note",
+        ]
+        labels = {
+            **BookingRequestForm.Meta.labels,
+            "request_note": "How did the customer request this change? (admin only)",
+        }
+        widgets = BookingRequestForm.Meta.widgets
+
+    def __init__(self, booking, data=None):
+        initial = model_to_dict(booking.current_contacts, fields=self.Meta.fields)
+        initial.pop("request_note", None)
+        super().__init__(data, initial=initial)
+        self.fields["pickup_phone"].validators.append(validate_phone)
+        self.fields["delivery_phone"].validators.append(validate_phone)
+
+    def clean(self):
+        data = super().clean()
+        if not self.errors and not any(field != "request_note" for field in self.changed_data):
+            raise forms.ValidationError("Change a contact or access instruction before saving.")
+        return data

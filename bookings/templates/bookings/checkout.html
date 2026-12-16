@@ -1,0 +1,39 @@
+{% extends "bookings/shipment_base.html" %}
+{% load tz %}
+{% block title %}Mock checkout · {{ booking.reference }}{% endblock %}
+{% block content %}
+    <div class="payment-page">
+        <a href="{% url 'bookings:detail' booking.reference %}">← Back to booking</a>
+        <section>
+            <p class="eyebrow">FleetLedger · Demo checkout</p>
+            <h1>Mock payment</h1>
+            <p>This simulation moves no money. You won’t need any payment details.</p>
+            <div class="payment-summary">
+                <p class="eyebrow">{{ booking.company_name }} · {{ booking.reference }}</p>
+                <strong class="payment-total">{{ quote.amount|floatformat:2 }} {{ quote.currency }}</strong>
+                <p>{{ booking.pickup_area }} → {{ booking.delivery_area }} · {{ quote.vehicle_type }}</p>
+                {% timezone booking.time_zone %}
+                    <p>Delivered {{ booking.delivery.handed_over_at|date:"j M Y, g:i A" }} ({{ booking.time_zone }})</p>
+                {% endtimezone %}
+            </div>
+            {% for message in messages %}<p role="alert">{{ message }}</p>{% endfor %}
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="revision" value="{{ booking.review_revision }}">
+                {{ form.non_field_errors }}
+                <fieldset class="payment-methods">
+                    <legend>{{ form.method.label }}</legend>
+                    {{ form.method.errors }}
+                    {% for method in form.method %}
+                        <label>{{ method.tag }} {{ method.choice_label }}</label>
+                    {% endfor %}
+                </fieldset>
+                <div class="actions">
+                    <button class="button" name="action" value="confirm">Confirm mock payment</button>
+                    <button name="action" value="decline">Simulate decline</button>
+                </div>
+            </form>
+        </section>
+        <a href="{% url 'bookings:detail' booking.reference %}">Cancel and return to booking</a>
+    </div>
+{% endblock %}

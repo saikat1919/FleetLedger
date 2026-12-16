@@ -22,6 +22,20 @@
     {% if start %}
         <h2>{{ start|date:"F Y" }}</h2>
         <p><a href="{% url 'company_report' %}?month={{ start|date:'Y-m' }}">Company profit and loss</a></p>
+        <p><a href="{% url 'bookings:revenue' %}?month={{ start|date:'Y-m' }}">Review booking revenue</a></p>
+        {% if run.unresolved_bookings %}
+            <p>Unresolved at finalization · {{ run.booking_review_reason }}</p>
+            {% for item in run.unresolved_bookings %}
+                <p>{{ item.reference }} · {{ item.problem|default:"Pending review" }}</p>
+            {% endfor %}
+        {% elif unresolved_bookings %}
+            <section>
+                <h3>Unresolved bookings ({{ unresolved_bookings|length }})</h3>
+                {% for item in unresolved_bookings %}
+                    <p><a href="{% url 'bookings:reconcile' item.reference %}">{{ item.reference }}</a> · {{ item.problem|default:"Pending review" }}</p>
+                {% endfor %}
+            </section>
+        {% endif %}
         {% if run %}
             {% timezone user.company.time_zone %}
                 <p>Finalized by {{ run.finalized_by.username }} on {{ run.finalized_at|date:"Y-m-d H:i:s T" }}. This month is permanently locked.</p>
@@ -169,6 +183,14 @@
                     {% csrf_token %}
                     <input type="hidden" name="month" value="{{ start|date:'Y-m' }}">
                     <input type="hidden" name="version" value="{{ version }}">
+                    {% if unresolved_bookings %}
+                        <label><input type="checkbox" name="review_bookings" value="yes" required>
+                            I reviewed the unresolved bookings. Finalizing prevents posting them to this month.
+                        </label>
+                        <label>Why are these bookings still unresolved?
+                            <input name="booking_reason" required maxlength="250">
+                        </label>
+                    {% endif %}
                     <label><input type="checkbox" name="confirm" value="yes" required>
                         I reviewed all {{ lines|length }} employee record{{ lines|length|pluralize }} and confirm the totals.
                     </label>

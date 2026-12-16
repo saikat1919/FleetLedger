@@ -108,6 +108,8 @@ class BookingRequestTests(TestCase):
         self.assertRedirects(self.client.post(self.url, data), url)
         self.assertEqual(Booking.objects.count(), 1)
         self.assertEqual(BookingEvent.objects.count(), 1)
+        self.assertEqual(booking.customer.unread_notifications.count(), 1)
+        self.assertContains(self.client.get(reverse("customers:notifications")), "Request received.")
         self.assertContains(self.client.get(self.dashboard), url)
         self.assertContains(self.client.get(self.dashboard, {"reference": "ZZZ"}), "No matching bookings")
 

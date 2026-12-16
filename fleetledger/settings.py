@@ -4,8 +4,10 @@ from datetime import timedelta
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
+from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BASE_DIR / ".env", interpolate=False)
 
 DEBUG = os.environ.get("DJANGO_DEBUG", "1") == "1"
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY")
@@ -119,3 +121,20 @@ USE_TZ = True
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# The dispatch list and rule-based summary work without a Groq key.
+GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "").strip()
+GROQ_MODEL = "openai/gpt-oss-20b"
+DISPATCH_TIMEOUT = 10
+DISPATCH_HOURLY_LIMIT = 20
+UPDATE_TIMEOUT = 10
+UPDATE_HOURLY_LIMIT = 20
+QUOTE_TIMEOUT = 10
+QUOTE_HOURLY_LIMIT = 20
+PROFIT_TIMEOUT = 10
+PROFIT_HOURLY_LIMIT = 20
+RECEIPT_LIMIT_MB = 5
+RECEIPT_DRAFT_DAYS = 7
+RECEIPT_HOURLY_LIMIT = 20
+RECEIPT_TIMEOUT = 20
+GROQ_VISION_MODEL = "qwen/qwen3.8-27b"
