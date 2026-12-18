@@ -3,7 +3,7 @@
 {% block content %}
     <a href="{% url 'staff_home' %}">Back to workspace</a>
     <h1>Daily vehicle income</h1>
-    <form method="get">
+    <form method="get" class="day-filter">
         {{ date_form.as_p }}
         <button type="submit">View day</button>
     </form>
@@ -13,6 +13,7 @@
             <p><a href="{% url 'bookings:revenue' %}?month={{ day|date:'Y-m' }}">Booking revenue for {{ day|date:"F Y" }}</a></p>
         {% endif %}
         {% if closed %}<p>This month is finalized.</p>{% endif %}
+        <div class="record-grid">
         {% for vehicle in vehicles %}
             {% with entry=vehicle.day_entries.0 %}
                 <section id="vehicle-{{ vehicle.pk }}">
@@ -58,6 +59,7 @@
         {% empty %}
             <p>No eligible vehicles for this date.</p>
         {% endfor %}
+        </div>
         {% if changes %}
             <h2>Change history</h2>
             {% load tz %}

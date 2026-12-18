@@ -1,4 +1,3 @@
-.page-editor { width: min(49rem, calc(100% - 2rem)); margin-block: 2rem; }
 h1 { margin: 1rem 0; letter-spacing: -.04em; }
 .publication, .actions, .address { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
 .publication { justify-content: space-between; padding: 1rem; background: #e3f3eb; border-radius: .6rem; }

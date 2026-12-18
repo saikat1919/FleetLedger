@@ -62,6 +62,7 @@
         {% for currency, total in totals.items %}
             <p><strong>{% if run %}Finalized{% else %}Estimated{% endif %} payroll · {{ total|floatformat:2 }} {{ currency }}</strong></p>
         {% endfor %}
+        <div class="record-grid">
         {% for line in lines %}
             <section id="employee-{{ line.employee.pk }}">
                 {% if run %}
@@ -175,6 +176,7 @@
         {% empty %}
             <p>No employees were active during this period.</p>
         {% endfor %}
+        </div>
         {% if version %}
             <section>
                 <h3>Finalize {{ start|date:"F Y" }}</h3>

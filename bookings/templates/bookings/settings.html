@@ -37,10 +37,17 @@
             {{ form.slug.errors }}
             <small>Use letters, numbers, hyphens or underscores. Changing this address will break previously shared links.</small>
             {{ form.service_areas.label_tag }}{{ form.service_areas }}{{ form.service_areas.errors }}
+            <small>Separate areas with commas. Both pickup and delivery use this list unless you specify different areas below.</small>
+            <div class="fields">
+                <div>{{ form.pickup_areas.as_field_group }}</div>
+                <div>{{ form.delivery_areas.as_field_group }}</div>
+            </div>
+            <label class="remove">{{ form.show_in_search }} Show this page in customer searches when published</label>
+            <small>Clear this box to keep accepting requests through your shared link only.</small>
         </fieldset>
         <fieldset>
             <legend>Vehicle types</legend>
-            <p>List the types customers can request. Capacity and description are optional. Leave unused rows blank.</p>
+            <p>Use the vehicle type names in your register for pickup date searches. For weight searches, enter capacity as 750 kg or 2 tonnes. Leave unused rows blank.</p>
             {{ types.management_form }}
             {{ types.non_form_errors }}
             <div id="offers">

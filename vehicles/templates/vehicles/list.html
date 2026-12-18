@@ -9,6 +9,7 @@
     </nav>
     <p><a href="{% url 'vehicles:add' %}">Add vehicle</a></p>
     <h2>{% if archived %}Archived{% else %}Active{% endif %} vehicles</h2>
+    <div class="record-grid">
     {% for vehicle in vehicles %}
         <article>
             <h3><a href="{% url 'vehicles:edit' vehicle.pk %}">{{ vehicle.vehicle_code }}</a></h3>
@@ -27,4 +28,5 @@
     {% empty %}
         <p>No {% if archived %}archived{% else %}active{% endif %} vehicles.</p>
     {% endfor %}
+    </div>
 {% endblock %}

@@ -4,7 +4,7 @@
 {% block content %}
     <a href="{% url 'staff_home' %}">Back to workspace</a>
     <h1>Daily vehicle mileage</h1>
-    <form method="get">
+    <form method="get" class="day-filter">
         {{ date_form.as_p }}
         <button>View day</button>
     </form>
@@ -12,6 +12,7 @@
         <h2>{{ day }}</h2>
         {% if closed %}<p>This month is finalized.</p>{% endif %}
         {% if rows %}<p>Total recorded distance {{ total|floatformat:2 }} km</p>{% endif %}
+        <div class="record-grid">
         {% for row in rows %}
             <section id="vehicle-{{ row.vehicle.pk }}">
                 <h3>{{ row.vehicle.vehicle_code }}</h3>
@@ -55,6 +56,7 @@
         {% empty %}
             <p>No eligible vehicles for this date.</p>
         {% endfor %}
+        </div>
         {% if changes %}
             <h2>Change history</h2>
             {% timezone user.company.time_zone %}

@@ -6,7 +6,7 @@
     <h1>Daily attendance</h1>
     {% if user.role == "company_admin" %}
         <p><a href="{% url 'employees:leave' %}">Manage employee leave</a></p>
-        <form method="get">
+        <form method="get" class="day-filter">
             {{ date_form.as_p }}
             <button>View day</button>
         </form>
@@ -28,6 +28,7 @@
         <form method="post">
             {% csrf_token %}
             <input type="hidden" name="date" value="{{ day|date:'Y-m-d' }}">
+            <div class="record-grid">
             {% for row in rows %}
                 <p>
                     {% if closed or not row.choices %}
@@ -45,6 +46,7 @@
                     {% endif %}
                 </p>
             {% endfor %}
+            </div>
             {% if can_save %}<button>Save attendance</button>{% endif %}
         </form>
     {% elif day_type != "Schedule not configured" %}

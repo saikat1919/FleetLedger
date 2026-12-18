@@ -50,9 +50,13 @@ class BookingSearchForm(forms.Form):
 class BookingPageForm(forms.ModelForm):
     class Meta:
         model = CompanyBookingProfile
-        fields = ["display_name", "slug", "service_areas", "contact"]
+        fields = ["display_name", "slug", "service_areas", "contact", "pickup_areas", "delivery_areas", "show_in_search"]
         labels = {"display_name": "Public company name", "slug": "Page address", "contact": "Public phone or email"}
-        widgets = {"service_areas": forms.Textarea(attrs={"rows": 3, "placeholder": "Dhaka, Savar, Gazipur"})}
+        widgets = {
+            "service_areas": forms.Textarea(attrs={"rows": 3, "placeholder": "Dhaka, Savar, Gazipur"}),
+            "pickup_areas": forms.Textarea(attrs={"rows": 2}),
+            "delivery_areas": forms.Textarea(attrs={"rows": 2}),
+        }
         error_messages = {"slug": {"unique": "This page address is taken. Choose another one."}}
 
     def clean_slug(self):

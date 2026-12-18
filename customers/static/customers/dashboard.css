@@ -1,4 +1,3 @@
-.customer-workspace .payment-page { max-width: none; }
 .sidebar .notice-link { display: flex; align-items: center; justify-content: space-between; }
 .notice-count { background: #d4f3df; color: #123b34; padding: .1rem .5rem; border-radius: 1rem; font-size: .8rem; font-weight: 700; }
 [aria-current] .notice-count { background: #175747; color: white; }
@@ -56,6 +55,50 @@
 .notice p { margin: 0 0 .4rem; }
 .notice-actions { margin-top: .8rem; }
 .notice button, .notice-tools button { font-size: .88rem; color: #14513e; background: white; }
+.company-search { margin-top: 1.4rem; }
+.search-fields, .company-results { display: grid; gap: 1rem; }
+.search-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); font-size: .95rem; }
+.search-fields label { margin-bottom: .35rem; font-size: .86rem; }
+.search-fields input:not([type="hidden"]):not([type="checkbox"]), .search-fields select {
+    background: white;
+    color: inherit;
+    width: 100%;
+    min-width: 0;
+    padding: .55rem .7rem;
+    height: 2.8rem;
+    border: 1px solid #b9cdc4;
+    border-radius: .5rem;
+}
+.search-actions, .company-actions, .company-count {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+}
+.search-actions { margin-top: 1.2rem; font-size: .93rem; }
+.search-actions small { flex: 1 1 20rem; font-size: .86rem; }
+.search-actions button { padding-inline: 1.25rem; background: #165b48; border-radius: .5rem; }
+.company-count { margin: 1.6rem 0 1rem; }
+.company-count h2 { margin: 0; font-size: 1.15rem; }
+.company-count span { background: #dcefe3; padding: .12rem .55rem; border-radius: 1rem; font-size: .85rem; }
+.company-results { grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); margin-bottom: 1rem; }
+.company-card { display: flex; flex-direction: column; min-width: 0; }
+.company-card h3, .no-companies h3 { font-size: 1.35rem; margin: 0 0 .55rem; letter-spacing: -.03em; }
+.company-card p { margin: 0 0 .3rem; font-size: .95rem; }
+.company-card strong { margin-right: .4rem; }
+.company-card ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem; }
+.company-card li { border-radius: .45rem; background: #e8f5ed; padding: .35rem .65rem; font-size: .87rem; }
+.company-actions { margin-top: auto; border-top: 1px solid #dbe6e0; padding-top: 1rem; justify-content: space-between; }
+@media (min-width: 82rem) {
+    .search-fields { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+@media (max-width: 62rem) {
+    .search-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 35rem) {
+    .search-fields { grid-template-columns: 1fr; }
+    .company-actions, .search-actions { gap: .8rem; }
+}
 @media (min-width: 74rem) {
     .customer-workspace .panels { grid-template-columns: minmax(0, 1fr) minmax(17rem, 29%); }
     .notice-preview { position: sticky; top: 1.5rem; }

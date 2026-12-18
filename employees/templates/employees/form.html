@@ -21,7 +21,7 @@
     {% endif %}
     <form method="post">
         {% csrf_token %}
-        {{ form.as_p }}
+        <div class="form-fields">{{ form.as_div }}</div>
         <button type="submit">{% if employee.pk %}Save contact details{% else %}Add employee{% endif %}</button>
     </form>
     {% if employee.pk and not employee.deactivation_date %}

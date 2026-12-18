@@ -1,4 +1,3 @@
-.requests { width: min(72rem, calc(100% - 2rem)); margin: 2rem auto; }
 .requests h1 { margin: 1rem 0 .4rem; font-size: clamp(1.6rem, 4vw, 2rem); }
 .requests h2 { margin: 1.25rem 0 .6rem; font-size: 1.25rem; }
 .requests h3 { margin: .6rem 0 .25rem; font-size: 1.05rem; }

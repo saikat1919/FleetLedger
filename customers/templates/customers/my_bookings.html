@@ -6,6 +6,8 @@
         <div><p>Customer account</p><h1>My bookings</h1></div>
         {% if page %}
             <a class="button" href="{% url 'bookings:request' page.slug %}">Request a vehicle from {{ page.display_name }}</a>
+        {% else %}
+            <a class="button" href="{% url 'customers:find_companies' %}">Book a vehicle</a>
         {% endif %}
     </div>
     <div class="panels">
@@ -80,7 +82,7 @@
                     <p>No active bookings.</p>
                 {% else %}
                     <h2>No bookings yet</h2>
-                    {% if not page %}<p>Open the booking link shared by your transport company to get started.</p>{% endif %}
+                    {% if not page %}<p><a href="{% url 'customers:find_companies' %}">Find a transport company</a> to request your first delivery.</p>{% endif %}
                 {% endif %}
             {% endfor %}
             {% if bookings.has_previous %}<a href="{% querystring p=bookings.previous_page_number %}">Previous</a>{% endif %}

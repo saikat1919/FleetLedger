@@ -26,6 +26,7 @@ def show_page(request, profile, preview=False):
         contact_url = "tel:" + "".join(c for c in contact if c.isdigit() or c == "+")
     return render(request, "bookings/public.html", {
         "display_name": profile.display_name, "service_areas": profile.service_areas,
+        "pickup_areas": profile.pickup_areas, "delivery_areas": profile.delivery_areas,
         "contact": contact, "contact_url": contact_url, "vehicle_types": profile.vehicle_types,
         "preview": preview, "slug": profile.slug,
         "customer": None if preview else current_customer(request),

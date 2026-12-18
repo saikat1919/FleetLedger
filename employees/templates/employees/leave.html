@@ -7,7 +7,7 @@
     <p>Only scheduled working days count. Both dates are included.</p>
     <form method="post">
         {% csrf_token %}
-        {{ form.as_p }}
+        <div class="form-fields">{{ form.as_div }}</div>
         <button>{% if previous %}Save changes{% else %}Approve leave{% endif %}</button>
     </form>
     {% if previous %}

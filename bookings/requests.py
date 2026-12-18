@@ -79,7 +79,13 @@ def shipment_form(request, customer, page, draft, action):
         else:
             return HttpResponseBadRequest("Review your shipment before submitting.")
 
-    form = BookingRequestForm(page, data, initial={"pickup_name": customer.full_name, "pickup_phone": customer.phone})
+    initial = {"pickup_name": customer.full_name, "pickup_phone": customer.phone}
+    if request.method == "GET":
+        # Search suggestions are editable. The normal request form validates the final values.
+        for field in ("pickup_area", "delivery_area", "weight_kg", "pickup_start", "pickup_end", "vehicle_type"):
+            if request.GET.get(field):
+                initial[field] = request.GET[field]
+    form = BookingRequestForm(page, data, initial=initial)
     template = "bookings/request.html"
     confirmation = ConfirmRequestForm(request.POST if action == "submit" else None)
     if action in ("review", "submit") and form.is_valid():

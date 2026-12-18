@@ -49,7 +49,7 @@
         {% elif entry.receipt %}
             <a href="{% url 'expenses:receipt' entry.receipt.pk %}">View linked receipt</a>
         {% endif %}
-        {{ form.as_p }}
+        <div class="form-fields">{{ form.as_div }}</div>
         {% if receipt %}
             {{ review.confirmed.errors }}
             <p><label>{{ review.confirmed }} {{ review.confirmed.label }}</label></p>

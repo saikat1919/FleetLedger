@@ -5,7 +5,7 @@
     <h1>{% if vehicle.pk %}Edit {{ vehicle.vehicle_code }}{% else %}Add vehicle{% endif %}</h1>
     <form method="post">
         {% csrf_token %}
-        {{ form.as_p }}
+        <div class="form-fields">{{ form.as_div }}</div>
         <button type="submit">Save vehicle</button>
     </form>
 {% endblock %}

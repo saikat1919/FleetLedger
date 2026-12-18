@@ -11,7 +11,11 @@
         {{ form.non_field_errors }}
         <section>
             <h2>Route</h2>
-            <p>Service areas · {{ page.service_areas }}</p>
+            {% if page.pickup_areas or page.delivery_areas %}
+                <p>Pickup · {{ page.pickup_locations }}<br>Delivery · {{ page.delivery_locations }}</p>
+            {% else %}
+                <p>Service areas · {{ page.service_areas }}</p>
+            {% endif %}
             <div class="columns">
                 <div>
                     {{ form.pickup_address.as_field_group }}
@@ -27,6 +31,7 @@
         </section>
         <section>
             <h2>Pickup window</h2>
+            {% if form.initial.pickup_start %}<p>We’ve suggested a pickup window for your date. Adjust both times as needed. The company will check the full trip before quoting.</p>{% endif %}
             <p>Choose two future times in <strong>{{ page.company.time_zone }}</strong>.</p>
             <div class="columns">
                 <div>{{ form.pickup_start.as_field_group }}</div>

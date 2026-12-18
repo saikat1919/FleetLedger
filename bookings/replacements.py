@@ -1,4 +1,3 @@
-import re
 from decimal import Decimal
 
 from django import forms
@@ -14,21 +13,14 @@ from django.views.decorators.http import require_http_methods
 
 from accounts.models import record_admin_change
 from employees.working_calendar import admin_company
-from .availability import schedule_problem, vehicle_choices
+from .availability import capacity_kg, schedule_problem, vehicle_choices
 from .models import Booking, BookingReservation
 
 
 def minimum_capacity(slot):
     # Quotes can describe volume, dimensions or other limits in plain text.
     minimum = Decimal(slot.booking.weight_kg)
-    capacity = slot.quote.capacity.strip().lower()
-    match = re.fullmatch(r"(\d+(?:,\d{3})*(?:\.\d+)?)\s*(kgs?|kilograms?|t|tonnes?|metric tons?)", capacity)
-    if match:
-        weight = Decimal(match.group(1).replace(",", ""))
-        if not match.group(2).startswith("k"):
-            weight *= 1000
-        minimum = max(minimum, weight)
-    return minimum
+    return max(minimum, capacity_kg(slot.quote.capacity))
 
 
 class ReplacementForm(forms.Form):

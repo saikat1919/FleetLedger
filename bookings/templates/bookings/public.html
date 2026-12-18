@@ -5,9 +5,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ display_name }} | FleetLedger</title>
-    <link rel="stylesheet" href="{% static 'bookings/public.css' %}">
+    <link rel="stylesheet" href="{% static 'bookings/public.css' %}?v=3">
 </head>
-<body>
+<body class="company-page">
     {% if preview %}<p class="preview">Private preview · Your changes haven’t been saved.</p>{% endif %}
     <header>
         <strong class="brand"><span></span>FleetLedger</strong>
@@ -15,6 +15,7 @@
             <a href="#vehicles">Vehicle types</a>
             <a href="#request">Contact</a>
             {% if customer %}
+                <a href="{% url 'customers:find_companies' %}">Book a vehicle</a>
                 {% include "customers/notification_link.html" with company_slug=slug %}
                 <a class="register" href="{% url 'customers:my_bookings' %}?company={{ slug }}">My bookings</a>
                 <form method="post" action="{% url 'customers:logout' %}">
@@ -33,7 +34,9 @@
                 <p class="eyebrow">Goods transport · Driver included</p>
                 <h1>{{ display_name }}</h1>
                 <p class="areas"><strong>Areas served</strong>{{ service_areas|linebreaksbr }}</p>
-                <a class="button" href="{% if preview %}#request{% else %}{% url 'bookings:request' slug %}{% endif %}">Request a vehicle <span aria-hidden="true">↗</span></a>
+                {% if pickup_areas %}<p>Pickup · {{ pickup_areas }}</p>{% endif %}
+                {% if delivery_areas %}<p>Delivery · {{ delivery_areas }}</p>{% endif %}
+                <a class="button" href="{% if preview %}#request{% else %}{% url 'bookings:request' slug %}{% if customer %}{% querystring %}{% endif %}{% endif %}">Request a vehicle <span aria-hidden="true">↗</span></a>
             </div>
             <img src="{% static 'bookings/delivery.svg' %}" width="560" height="330" alt="">
         </section>

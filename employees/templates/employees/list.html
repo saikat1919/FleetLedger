@@ -9,7 +9,7 @@
     </nav>
     <p><a href="{% url 'employees:add' %}">Add employee</a></p>
     <h2>{% if inactive %}Inactive{% else %}Active{% endif %} employees</h2>
-    <ul>
+    <ul class="record-grid">
         {% for employee in employees %}
             <li><a href="{% url 'employees:edit' employee.pk %}">{{ employee.name }}</a> · {{ employee.employee_code }} · {{ employee.get_role_display }}</li>
         {% empty %}

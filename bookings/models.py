@@ -11,6 +11,9 @@ class CompanyBookingProfile(models.Model):
     slug = models.SlugField(max_length=80, unique=True)
     display_name = models.CharField(max_length=150)
     service_areas = models.TextField(max_length=600, blank=True)
+    pickup_areas = models.TextField(max_length=600, blank=True)
+    delivery_areas = models.TextField(max_length=600, blank=True)
+    show_in_search = models.BooleanField(default=True)
     contact = models.CharField(max_length=200, blank=True)
     # Public options are managed separately from the company's individual vehicles.
     vehicle_types = models.JSONField(default=list, blank=True)
@@ -19,6 +22,14 @@ class CompanyBookingProfile(models.Model):
 
     def __str__(self):
         return self.display_name
+
+    @property
+    def pickup_locations(self):
+        return self.pickup_areas or self.service_areas
+
+    @property
+    def delivery_locations(self):
+        return self.delivery_areas or self.service_areas
 
 
 def booking_reference():

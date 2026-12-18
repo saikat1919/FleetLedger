@@ -3,7 +3,7 @@
 {% block content %}
     <a href="{% url 'staff_home' %}">Back to workspace</a>
     <h1>Company working calendar</h1>
-    <form method="get">
+    <form method="get" class="day-filter">
         {{ date_form.as_p }}
         <button>Check date</button>
     </form>

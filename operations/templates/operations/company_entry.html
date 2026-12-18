@@ -8,7 +8,7 @@
     {% endif %}
     <form method="post">
         {% csrf_token %}
-        {{ form.as_p }}
+        <div class="form-fields">{{ form.as_div }}</div>
         {% if original %}
             <p><label>Reason for change <input name="reason" value="{{ reason }}" maxlength="250" required></label></p>
             <button name="action" value="save">Save correction</button>

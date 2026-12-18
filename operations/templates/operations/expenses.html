@@ -14,13 +14,14 @@
             </form>
         </details>
     {% endif %}
-    <form method="get">{{ date_form.as_p }}<button>View day</button></form>
+    <form method="get" class="day-filter">{{ date_form.as_p }}<button>View day</button></form>
     {% if day %}
         <h2>{{ day }}</h2>
         {% for draft in drafts %}
             <p><a href="{% url 'expenses:receipt' draft.pk %}">Review {{ draft.vehicle }} receipt draft · {{ draft.facts.vendor|default:"Unknown vendor" }}</a></p>
         {% endfor %}
         {% if closed %}<p>This month is finalized.</p>{% endif %}
+        <div class="record-grid">
         {% for vehicle in vehicles %}
             <section id="vehicle-{{ vehicle.pk }}">
                 <h3>{{ vehicle.vehicle_code }}</h3>
@@ -43,6 +44,7 @@
                 {% endif %}
             </section>
         {% empty %}<p>No eligible vehicles for this date.</p>{% endfor %}
+        </div>
         {% if changes %}
             <h2>Change history</h2>
             {% timezone user.company.time_zone %}

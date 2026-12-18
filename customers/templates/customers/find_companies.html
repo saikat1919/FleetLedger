@@ -1,0 +1,63 @@
+{% extends "customers/dashboard.html" %}
+{% block title %}Book a vehicle{% endblock %}
+{% block content %}
+    <div class="heading">
+        <div><p>Customer account</p><h1>Book a vehicle</h1></div>
+    </div>
+    <form method="get" class="panel company-search">
+        <div class="search-fields">{{ form.as_div }}</div>
+        <div class="search-actions">
+            <small>Choose a date to check for pickup times in each company’s local time. The company confirms availability and price by quote.</small>
+            <a href="{% url 'customers:find_companies' %}">Reset filters</a>
+            <button>Find vehicles</button>
+        </div>
+    </form>
+    {% if not form.errors %}
+        <div class="company-count">
+            <h2>Transport companies <span>{{ results.paginator.count }}</span></h2>
+            {% if form.cleaned_data.weight_kg %}<small>Only vehicle types with a published capacity that fits your load are shown.</small>{% endif %}
+        </div>
+        <div class="company-results">
+            {% for result in results %}
+                {% with company=result.profile %}
+                    <article class="panel company-card">
+                        <h3>{{ company.display_name }}</h3>
+                        {% if company.pickup_locations == company.delivery_locations %}
+                            <p><strong>Areas served</strong> {{ company.pickup_locations }}</p>
+                        {% else %}
+                            <p><strong>Pickup</strong> {{ company.pickup_locations }}</p>
+                            <p><strong>Delivery</strong> {{ company.delivery_locations }}</p>
+                        {% endif %}
+                        {% if form.cleaned_data.pickup_date %}<small>Pickup · {{ form.cleaned_data.pickup_date|date:"j M Y" }} ({{ company.company.time_zone }})</small>{% endif %}
+                        <ul>
+                            {% for option in result.options %}
+                                <li>{{ option.name }}{% if option.capacity %} · {{ option.capacity }}{% endif %}</li>
+                            {% endfor %}
+                        </ul>
+                        <div class="company-actions">
+                            <a href="{% url 'bookings:public' company.slug %}{% if result.query %}?{{ result.query }}{% endif %}">View company</a>
+                            <a class="button" href="{% url 'bookings:request' company.slug %}{% if result.query %}?{{ result.query }}{% endif %}">Request a vehicle</a>
+                        </div>
+                    </article>
+                {% endwith %}
+            {% empty %}
+                <div class="panel no-companies">
+                    {% if request.GET %}
+                        <h3>No matching companies</h3>
+                        <p>Try another area, pickup date or vehicle type. <a href="{% url 'customers:find_companies' %}">Show all companies</a></p>
+                    {% else %}
+                        <h3>No companies listed yet</h3>
+                        <p>Check again later or use a booking link shared by your transport company.</p>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+        {% if results.has_other_pages %}
+            <nav class="booking-tabs" aria-label="Company results">
+                {% if results.has_previous %}<a href="{% querystring p=results.previous_page_number %}">Previous</a>{% endif %}
+                Page {{ results.number }} of {{ results.paginator.num_pages }}
+                {% if results.has_next %}<a href="{% querystring p=results.next_page_number %}">Next</a>{% endif %}
+            </nav>
+        {% endif %}
+    {% endif %}
+{% endblock %}
